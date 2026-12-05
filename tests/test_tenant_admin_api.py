@@ -142,3 +142,28 @@ def test_detail_404_unknown_id() -> None:
     resp = client().get(f"{LIST_URL}/{uuid.uuid4()}")
     assert resp.status_code == 404
     assert resp.json()["code"] == "NOT_FOUND"
+
+
+# ---------- 两态正典（2026-12-05 人裁批：DB smallint 1=active / 0=suspended，弃 1/2 制） ----------
+
+
+@pytest.mark.fn("M00.F01.I01")
+def test_status_mapping_two_state_canonical() -> None:
+    from tenants.serializers import STATUS_TO_SMALLINT, status_from_smallint
+
+    assert STATUS_TO_SMALLINT == {"active": 1, "suspended": 0}
+    assert status_from_smallint(1) == "active"
+    assert status_from_smallint(0) == "suspended"
+
+
+@pytest.mark.django_db
+@pytest.mark.fn("M00.F01.I01")
+def test_list_reads_two_state_suspended() -> None:
+    """构造行承载（status=0 直建），不依赖重浇：DB 0 读回 suspended。"""
+    from tenants.models import Tenant
+
+    Tenant.objects.create(tenant_key="dj-two-state-susp", name="两态停用租户", status=0)
+    resp = client().get(LIST_URL)
+    assert resp.status_code == 200
+    row = next(it for it in resp.json()["items"] if it["tenantKey"] == "dj-two-state-susp")
+    assert row["status"] == "suspended"  # DB 0 → suspended（弃 1/2 制的 ==2 判）

@@ -23,7 +23,7 @@ class Tenant(models.Model):
     id = models.UUIDField(primary_key=True, db_default=UuidV4())
     tenant_key = models.CharField(max_length=64, unique=True, db_column="tenant_key")
     name = models.CharField(max_length=128)
-    status = models.SmallIntegerField()  # 1=active 2=suspended
+    status = models.SmallIntegerField()  # 两态正典（2026-12-05 人裁）：1=active 0=suspended
     created_at = models.DateTimeField(db_column="created_at", db_default=CurrentTimestamp())
     updated_at = models.DateTimeField(db_column="updated_at", db_default=CurrentTimestamp())
 

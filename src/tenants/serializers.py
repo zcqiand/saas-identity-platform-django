@@ -1,6 +1,7 @@
 """serializer 从生成 DTO 变换（design-codegen.md 方案 B：contract DTO 区为形状真源）。
 
-status 走 smallint <-> TenantStatus 枚举映射（DB 1=active 2=suspended，契约字符串）。
+status 走 smallint <-> TenantStatus 枚举映射（两态正典 2026-12-05 人裁：
+DB 1=active / 0=suspended，弃 1/2 制；契约字符串 active|suspended 不变）。
 """
 
 from __future__ import annotations
@@ -9,12 +10,12 @@ from rest_framework import serializers
 
 from tenants.models import Tenant
 
-STATUS_TO_SMALLINT: dict[str, int] = {"active": 1, "suspended": 2}
+STATUS_TO_SMALLINT: dict[str, int] = {"active": 1, "suspended": 0}
 
 
 def status_from_smallint(status: int) -> str:
-    """家族语义（nextjs 参考实现同款）：仅 2=suspended，其余一律 active。"""
-    return "suspended" if status == 2 else "active"
+    """两态正典（2026-12-05 人裁）：1=active，其余（0 及存量 2/3 老行）一律 suspended。"""
+    return "active" if status == 1 else "suspended"
 
 
 class TenantSerializer(serializers.Serializer[Tenant]):
