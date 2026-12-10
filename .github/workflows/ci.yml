@@ -55,6 +55,14 @@ jobs:
           python-version: "3.11"
           cache: pip
       # 真库前置：shared 兄弟仓 schema 迁移 + 种子灌库（TRUNCATE 全量重播幂等）
+      # nextjs sibling 先行：shared migrate-db.mjs loadPg 的 pg 回退路径 =
+      # ../saas-identity-platform-nextjs/node_modules（首航 run 48452728348
+      # MODULE_NOT_FOUND: 'pg' 实锤——angular L4 真链路基座同款前置）
+      - name: Checkout nextjs sibling
+        run: git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/zcqiand/saas-identity-platform-nextjs.git ../saas-identity-platform-nextjs
+      - name: Install nextjs sibling dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: ../saas-identity-platform-nextjs
       - name: Checkout shared sibling
         run: git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/zcqiand/saas-identity-platform-shared.git ../saas-identity-platform-shared
       - name: Install shared sibling dependencies
