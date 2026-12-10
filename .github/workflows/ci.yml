@@ -83,7 +83,7 @@ jobs:
         working-directory: ../saas-identity-platform-shared
       - name: 安装依赖（runtime + dev；ruff/mypy 钉 suite 全局版本）
         run: |
-          pip install "Django>=5.0,<6" "djangorestframework>=3.15" "dj-database-url>=2.1" "PyJWT==2.15.0" "pytest>=8" "pytest-django>=4.8" "django-stubs[compatible-mypy]>=5.1" "djangorestframework-stubs[compatible-mypy]>=3.15" "PyYAML==6.0.3" "ruff==0.15.21" "mypy==1.20.2"
+          pip install "Django>=5.0,<6" "djangorestframework>=3.15" "dj-database-url>=2.1" "PyJWT==2.15.0" "psycopg2-binary>=2.9" "pytest>=8" "pytest-django>=4.8" "django-stubs[compatible-mypy]>=5.1" "djangorestframework-stubs[compatible-mypy]>=3.15" "PyYAML==6.0.3" "ruff==0.15.21" "mypy==1.20.2"
       - name: L1 格式（ruff format --check）
         run: ruff format --check src tests
       - name: L2 静态检查（ruff check）

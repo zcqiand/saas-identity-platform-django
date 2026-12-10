@@ -21,6 +21,7 @@ RUN pip install --no-cache-dir \
     "djangorestframework>=3.15" \
     "dj-database-url>=2.1" \
     "PyJWT==2.15.0" \
+    "psycopg2-binary>=2.9" \
     "gunicorn==23.0.0"
 
 COPY src/ ./src/

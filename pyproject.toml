@@ -8,6 +8,10 @@ dependencies = [
     "djangorestframework>=3.15",
     "dj-database-url>=2.1",
     "PyJWT==2.15.0",
+    # psycopg2 显式进主依赖（fastapi 仓 2026-10-02 同族事故前置修）：dj_database_url
+    # 归一 postgres 后端，django-stubs 插件启动即真实 import settings——本地靠全局
+    # anaconda 掩盖，CI/容器 fresh 环境即 ImproperlyConfigured（run 48453022714 实锤）
+    "psycopg2-binary>=2.9",
 ]
 
 [project.optional-dependencies]
