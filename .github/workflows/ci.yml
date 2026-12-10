@@ -114,7 +114,7 @@ jobs:
             body="$(curl -fsS --max-time 3 http://127.0.0.1:5113/health 2>/dev/null || true)"
             if [ -n "$body" ]; then
               echo "→ /health: $body"
-              echo "$body" | grep -q '"status":"ok"' && ok=1 && break
+              echo "$body" | grep -q '"status": *"ok"' && ok=1 && break
             fi
             sleep 1
           done

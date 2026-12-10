@@ -22,6 +22,11 @@
   - .gitignore 补 .env.production（真值 secret 不进 git，kotlin/springboot 先例）；
     .env.example/.env.test 补 SAAS_CORS_ALLOWED_ORIGINS（saas dev 5 origin，L0.5 三文件
     严格相等）。tag `v0.1.0-20261210` 首航。
+  - 首航两修（tag run 48460335460 实付）：① psycopg2-binary 显式进主依赖与镜像
+    （django-stubs 插件 import settings 必需，CI fresh 环境即炸，run 48453022714
+    同族实锤）；② 冒烟探针 grep `'"status":"ok"'` → `'"status": *"ok"'`——django
+    /health 回带空格 JSON（`{"status": "ok", ...}`），紧凑形状 grep 永不命中 =
+    60s 超时假红（body 每秒取到、日志每秒打印，指纹在册）。
 
 - fix(tenant): tenant status 读写两侧两态正典 **1=active / 0=suspended**（2026-12-05 人裁，
   全家族 tenant status 两态收敛批；弃 1/2 制）。`STATUS_TO_SMALLINT` suspended 2→0
