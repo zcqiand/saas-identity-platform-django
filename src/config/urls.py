@@ -8,6 +8,11 @@ from __future__ import annotations
 
 from django.urls import URLPattern, URLResolver, include, path
 
+from infra import views as infra_views
+
 urlpatterns: list[URLPattern | URLResolver] = [
+    # /health 家族探活（rails 同款：根路径匿名，contract-test healthcheck 目标；
+    # infra 面不进 manifest，route parity allowlist 放行）
+    path("health", infra_views.health),
     path("api/v1/", include("tenants.urls")),
 ]

@@ -1,0 +1,200 @@
+name: ci
+
+# saas-identity-platform-django (Python 3.11 + Django 5 + DRF + gunicorn)
+# 家族原则（镜像 kotlin/fastapi ci.yml 注释）：CI=门内静态三件(ruff format/check
+# + mypy strict + pytest 真 PG) + 镜像装配冒烟；suite gate=全量（L0.5 deploy
+# parity 在本地跑）。
+# models 全 managed=False（DB-First，schema 归 shared drizzle SSOT）→ 测试吃
+# 真库 schema+种子：ephemeral PG saas_p2_test + shared 兄弟仓 migrate/seed
+# （saas-angular L4 真链路基座同款）。
+# ruff==0.15.21 与 suite gate.py RUFF_PINNED_VERSION 同版钉定——升版必须双处同步。
+# mypy==1.20.2（lab-fastapi 同款钉版）：L3 经 scripts/mypy-django.py 包装器
+# （django-stubs 插件 import settings fail-fast，包装器先把 .env.test 灌进环境）。
+# 不走 `pip install .`：src/ 下三个顶层包（config/tenants/infra），setuptools
+# src-layout 自动发现只收 saas_identity_platform_django 单包——依赖显式逐条装。
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # ephemeral 真库（saas-angular L4 同款库名）：shared migrate+seed 灌 schema+种子
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: saas_p2_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # settings 八键 fail-fast：测试装配期全量注入（gate L4 通用通道同形；
+      # conftest .env.test setdefault 不覆盖显式 env）
+      DJANGO_SECRET_KEY: ci-django-secret-phase2-0123456789abcdef
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saas_p2_test
+      JWT_SIGNING_KEY: ci-saas-jwt-secret-phase2-0123456789abcdef
+      JWT_ISSUER: saas-identity-platform
+      JWT_AUDIENCE: saas-identity-platform-clients
+      SAAS_CORS_ALLOWED_ORIGINS: http://localhost:5101,http://localhost:5102,http://localhost:5103,http://localhost:5108,http://localhost:5112
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      # 真库前置：shared 兄弟仓 schema 迁移 + 种子灌库（TRUNCATE 全量重播幂等）
+      - name: Checkout shared sibling
+        run: git clone --depth 1 https://x-access-token:${GITHUB_TOKEN}@github.com/zcqiand/saas-identity-platform-shared.git ../saas-identity-platform-shared
+      - name: Install shared sibling dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: ../saas-identity-platform-shared
+      # drizzle.config.ts 强制读 PG_* 五件套（即便 DATABASE_URL 已设）——显式注入
+      - name: Migrate DB
+        run: node scripts/migrate-db.mjs
+        working-directory: ../saas-identity-platform-shared
+        env:
+          PG_HOST: localhost
+          PG_PORT: "5432"
+          PG_USER: postgres
+          PG_PASSWORD: postgres
+          PG_DATABASE: saas_p2_test
+      - name: Seed DB
+        run: node scripts/seed-db.mjs
+        working-directory: ../saas-identity-platform-shared
+      - name: 安装依赖（runtime + dev；ruff/mypy 钉 suite 全局版本）
+        run: |
+          pip install "Django>=5.0,<6" "djangorestframework>=3.15" "dj-database-url>=2.1" "PyJWT==2.15.0" "pytest>=8" "pytest-django>=4.8" "django-stubs[compatible-mypy]>=5.1" "djangorestframework-stubs[compatible-mypy]>=3.15" "PyYAML==6.0.3" "ruff==0.15.21" "mypy==1.20.2"
+      - name: L1 格式（ruff format --check）
+        run: ruff format --check src tests
+      - name: L2 静态检查（ruff check）
+        run: ruff check src tests
+      - name: L3 类型（mypy --strict，经 .env.test 灌环境的包装器）
+        run: python scripts/mypy-django.py --strict src
+      - name: L4 测试（pytest 真库链）
+        run: pytest
+
+      - name: 镜像装配冒烟 — build + run + /health + CORS 预检
+        # 直接构建 prod 同款镜像并拉起（比 runner 级拉起更真：连 Dockerfile 一起验）。
+        # env 占位值是显式提供（suite 硬规则 §1），/health 不消费 DB（views 只回 JSON）。
+        run: |
+          docker build -t django-smoke .
+          docker rm -f django-smoke >/dev/null 2>&1 || true
+          docker run -d --name django-smoke -p 127.0.0.1:5113:5113 \
+            --env DJANGO_SECRET_KEY=ci-smoke-secret-0123456789abcdef \
+            --env DJANGO_DEBUG=false \
+            --env DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+            --env DATABASE_URL=postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder \
+            --env JWT_SIGNING_KEY=ci-saas-jwt-secret-phase2-0123456789abcdef \
+            --env JWT_ISSUER=saas-identity-platform \
+            --env JWT_AUDIENCE=saas-identity-platform-clients \
+            --env SAAS_CORS_ALLOWED_ORIGINS=http://localhost:5101,http://localhost:5102,http://localhost:5103,http://localhost:5108,http://localhost:5112 \
+            django-smoke
+          ok=""
+          for i in $(seq 1 60); do
+            body="$(curl -fsS --max-time 3 http://127.0.0.1:5113/health 2>/dev/null || true)"
+            if [ -n "$body" ]; then
+              echo "→ /health: $body"
+              echo "$body" | grep -q '"status":"ok"' && ok=1 && break
+            fi
+            sleep 1
+          done
+          if [ -z "$ok" ]; then
+            echo "ERROR: django smoke /health 未 200（60s 上限），容器日志:" >&2
+            docker logs django-smoke 2>&1 | tail -40 >&2
+            docker rm -f django-smoke >/dev/null 2>&1 || true
+            exit 1
+          fi
+          # CORS 预检探针（2026-12-10 切换器 CORS 批）：白名单 origin 预检必须带 Allow-Origin
+          preflight="$(curl -fsS --max-time 3 -o /dev/null -w '%{http_code}' -X OPTIONS \
+            -H 'Origin: http://localhost:5101' \
+            -H 'Access-Control-Request-Method: GET' \
+            -H 'Access-Control-Request-Headers: authorization,content-type' \
+            http://127.0.0.1:5113/api/v1/admin/tenants 2>/dev/null || true)"
+          acao="$(curl -fsS --max-time 3 -X OPTIONS \
+            -H 'Origin: http://localhost:5101' \
+            -H 'Access-Control-Request-Method: GET' \
+            -D - -o /dev/null \
+            http://127.0.0.1:5113/api/v1/admin/tenants 2>/dev/null | grep -i '^access-control-allow-origin' || true)"
+          echo "→ preflight: $preflight / ACAO: $acao"
+          if [ "$preflight" != "200" ] || [ -z "$acao" ]; then
+            echo "ERROR: CORS 预检探针失败，容器日志:" >&2
+            docker logs django-smoke 2>&1 | tail -40 >&2
+            docker rm -f django-smoke >/dev/null 2>&1 || true
+            exit 1
+          fi
+          docker rm -f django-smoke >/dev/null 2>&1 || true
+
+  # 部署链（saas X17=5113；镜像 kotlin deploy job，tag push 触发）:
+  #   docker build & push（latest + tag 双份）→ VPS deploy 脚本拉镜像 + 渲染 nginx vhost
+  #   + 起容器 + /health 探活。django.env 首启由 deploy 脚本从 SSH 透传 secrets 自举。
+  deploy:
+    runs-on: ubuntu-latest
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/')
+    concurrency:
+      group: deploy-${{ github.event.repository.name }}-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/${{ github.event.repository.name }}:${{ github.ref_name }}
+
+      - name: Pull image and restart container on VPS
+        uses: appleboy/ssh-action@v1
+        # appleboy/ssh-action@v1 的 ${{ secrets.* }} 不会自动进 SSH 远端 shell;
+        # step env 注入 Actions env,with.envs 列出要转发的名字 (逗号分隔)。
+        env:
+          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+          NGINX_DOMAIN: ${{ vars.NGINX_DOMAIN }}
+          NGINX_CERT_BASENAME: ${{ vars.NGINX_CERT_BASENAME }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: DJANGO_SECRET_KEY,DATABASE_URL,JWT_SIGNING_KEY,NGINX_DOMAIN,NGINX_CERT_BASENAME
+          script: |
+            # 自举: 首次部署无 /home/deploy/<repo>/ 时自动建 + 拉 deploy 脚本
+            set -e
+            REPO="${{ github.event.repository.name }}"
+            DEPLOY_DIR="/home/deploy/$REPO"
+            mkdir -p "$DEPLOY_DIR"
+            cd "$DEPLOY_DIR"
+            # 总是重拉最新 deploy 脚本（脚本 bug fix 立即生效）；nginx 模板由脚本自拉
+            curl -fsSL "https://raw.githubusercontent.com/zcqiand/${REPO}/refs/heads/master/deploy/${REPO}.sh" -o "$REPO.sh"
+            chmod +x "$REPO.sh"
+            # 缺 django.env 时, deploy 脚本从 SSH env 透传的 secrets 自举
+            # (UMASK 077, chmod 600)。后续 deploy 不需要这些 env (env-file 已存在)。
+            echo "→ env on remote: DATABASE_URL_set=$([ -n \"${DATABASE_URL:-}\" ] && echo yes || echo no)"
+            if [ ! -f "django.env" ] && [ -z "${DATABASE_URL:-}" ]; then
+              echo "ERROR: django.env missing AND DATABASE_URL secret not forwarded, deploy script will fail-fast" >&2
+            fi
+            sh "$REPO.sh" "${{ secrets.DOCKER_USERNAME }}" "${{ secrets.DOCKER_PASSWORD }}" "${{ github.ref_name }}"
