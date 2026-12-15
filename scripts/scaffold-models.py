@@ -28,6 +28,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 import psycopg2
 
@@ -60,6 +61,17 @@ def pascal_case(table: str) -> str:
     return "".join(part.capitalize() for part in table.split("_"))
 
 
+class ColumnSpec(TypedDict):
+    """单列生成规格（fetch_columns 组装 → render_column 消费）。"""
+
+    name: str
+    field: str
+    nullable: bool
+    default: str | None
+    is_pk: bool
+    extra_args: str
+
+
 def parse_default(raw: str, udt: str) -> str:
     """PG column_default 字面量 → Django db_default 实参（可执行表达式文本）。
 
@@ -85,12 +97,12 @@ def parse_default(raw: str, udt: str) -> str:
     raise SystemExit(f"未知默认值形状 {raw!r}，raise 不静默")
 
 
-def fetch_tables(cur) -> list[str]:  # type: ignore[no-untyped-def]
+def fetch_tables(cur: psycopg2.extensions.cursor) -> list[str]:
     cur.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
     return sorted(row[0] for row in cur.fetchall() if row[0] not in EXCLUDE_TABLES)
 
 
-def fetch_columns(cur, table: str) -> list[dict]:  # type: ignore[no-untyped-def]
+def fetch_columns(cur: psycopg2.extensions.cursor, table: str) -> list[ColumnSpec]:
     cur.execute(
         """
         SELECT c.column_name, c.udt_name, c.is_nullable = 'YES', c.column_default,
@@ -112,7 +124,7 @@ def fetch_columns(cur, table: str) -> list[dict]:  # type: ignore[no-untyped-def
         """,
         [table],
     )
-    cols = []
+    cols: list[ColumnSpec] = []
     for name, udt, nullable, default, is_pk, char_len in cur.fetchall():
         if not name.isidentifier() or keyword.iskeyword(name):
             raise SystemExit(f"{table}.{name}：非合法 Python 标识符，raise 不静默")
@@ -138,7 +150,7 @@ def fetch_columns(cur, table: str) -> list[dict]:  # type: ignore[no-untyped-def
     return cols
 
 
-def render_column(col: dict) -> str:  # type: ignore[no-untyped-def]
+def render_column(col: ColumnSpec) -> str:
     args = [f'db_column="{col["name"]}"']
     if col["is_pk"]:
         args.append("primary_key=True")

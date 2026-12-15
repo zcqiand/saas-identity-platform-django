@@ -58,6 +58,13 @@ module = "saas_identity_platform_django.contract.models"
 follow_imports = "skip"
 ignore_errors = true
 
+# psycopg2 无官方内联 stub（types-psycopg2 未装全局）——scripts/scaffold-models.py
+# 显式查库脚本以 psycopg2.extensions.cursor 作 cur 参数注解用；src/ 门禁面不 import
+# psycopg2，本 override 不影响 L3 src 检查。
+[[tool.mypy.overrides]]
+module = "psycopg2"
+ignore_missing_imports = true
+
 [tool.django-stubs]
 django_settings_module = "config.settings"
 
