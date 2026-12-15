@@ -51,7 +51,7 @@
 | M00.F02 | 租户成员 | tenant-scoped 成员 CRUD + relink 复用/状态（切片批 T5） | 开发中 |
 | M00.F03 | 租户角色 | tenant × client 作用域角色 CRUD（切片批 T5） | 开发中 |
 | M00.F04 | 角色权限 | 角色菜单授权（查询/整批设置/清空，切片批 T5） | 开发中 |
-| M00.F05 | 租户应用 | `tenant_application` 订阅管理 | 规划 |
+| M00.F05 | 租户应用 | `tenant_application` 订阅管理（切片批 T7） | 开发中 |
 
 ### M00.F01 租户维护
 
@@ -97,6 +97,17 @@
 | M00.F04.I02 | 角色已授权菜单查询 | 接口 | 前端+后端 | 查看角色当前已分配的菜单 ID 列表（用于 UI 勾选回显；`tenant-role-menus.tsp:9`） | 开发中 |
 | M00.F04.I03 | 整批设置角色菜单 | 接口 | 前端+后端 | 用菜单 ID 集合覆盖角色菜单授权（PUT 全量替换；`tenant-role-menus.tsp:17`） | 开发中 |
 | M00.F04.I04 | 清空角色菜单 | 接口 | 前端+后端 | 清空角色所有菜单授权（角色登录后不再渲染菜单；`tenant-role-menus.tsp:26`） | 开发中 |
+
+### M00.F05 租户应用
+
+> tenant_applications 域 4 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T7 登记 I01-I04）。
+
+| 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
+|---|---|---|---|---|---|
+| M00.F05.I01 | 列出租户应用 | 接口 | 前端+后端 | 查看租户当前订阅的全部应用（含状态/到期时间；`tenant-applications.tsp:8`） | 开发中 |
+| M00.F05.I02 | 订阅应用 | 接口 | 前端+后端 | 为租户启用应用订阅（绑定 clientId 与生效时间；`tenant-applications.tsp:16`） | 开发中 |
+| M00.F05.I03 | 更新应用订阅 | 接口 | 前端+后端 | 修改订阅的状态或到期时间（`tenant-applications.tsp:23`） | 开发中 |
+| M00.F05.I04 | 移除应用订阅 | 接口 | 前端+后端 | 取消应用订阅（不删除应用本体；`tenant-applications.tsp:32`） | 开发中 |
 
 ## M01 用户管理
 
@@ -154,14 +165,14 @@
 
 | 功能 ID | 功能名称 | 说明 | 状态 |
 |---|---|---|---|
-| M04.F01 | 应用维护 | 应用 CRUD + 公共元数据（切片批 T6：admin-clients 6 op） | 开发中 |
+| M04.F01 | 应用维护 | 应用 CRUD + 公共元数据（切片批 T6：admin-clients 6 op + T7：apps-public 1 op） | 开发中 |
 | M04.F02 | 应用启用/停用 | `status` 字段切换（切片批 T6：setClientStatus） | 开发中 |
 | M04.F03 | 身份认证 | OAuth authorize + token + refresh | 规划 |
-| M04.F04 | 菜单管理 | 菜单 CRUD + 结构 + 当前用户菜单 | 规划 |
+| M04.F04 | 菜单管理 | 菜单 CRUD + 结构 + 当前用户菜单（切片批 T7） | 开发中 |
 
 ### M04.F01 应用维护
 
-> admin_clients 域 5 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T6 登记 I01-I05；I06 公共元数据属 apps-public 面，随切片批 T7）。
+> admin_clients 域 5 op + apps_public 域 1 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T6 登记 I01-I05、T7 登记 I06 公共元数据）。
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
@@ -170,6 +181,7 @@
 | M04.F01.I03 | OAuth 应用详情 | 接口 | 前端+后端 | 【平台】查看应用完整配置（密钥仅回指纹，不返明文；`admin-clients.tsp:16`） | 开发中 |
 | M04.F01.I04 | 更新 OAuth 应用 | 接口 | 前端+后端 | 【平台】修改名称/redirect_uri 白名单/允许的 scope 等（`admin-clients.tsp:21`） | 开发中 |
 | M04.F01.I05 | 删除 OAuth 应用 | 接口 | 前端+后端 | 【平台】移除应用并吊销该 client 名下所有 access/refresh token（`admin-clients.tsp:26`） | 开发中 |
+| M04.F01.I06 | 公共 client 元数据 | 接口 | 前端+后端 | 公开端点匿名可读 clientId/name/logo（供登录页应用选择；`clients.tsp:10`） | 开发中 |
 
 ### M04.F02 应用启用/停用
 
@@ -190,10 +202,17 @@
 
 ### M04.F04 菜单管理
 
-> me 域 menus 1 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T4 登记 I08；I01-I07 client-menus 写面本仓暂不消费）。
+> client_menus 域 7 op + me 域 menus 1 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T4 登记 I08、T7 登记 I01-I07）。
 
 | 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
 |---|---|---|---|---|---|
+| M04.F04.I01 | 菜单列表 | 接口 | 前端+后端 | 查看应用下全部菜单（含层级结构；`client-menus.tsp:8`） | 开发中 |
+| M04.F04.I02 | 创建菜单 | 接口 | 前端+后端 | 新建菜单项（含父子关系/icon/path/权限码；`client-menus.tsp:12`） | 开发中 |
+| M04.F04.I03 | 菜单详情 | 接口 | 前端+后端 | 查看菜单完整字段（`client-menus.tsp:16`） | 开发中 |
+| M04.F04.I04 | 更新菜单 | 接口 | 前端+后端 | 修改菜单名称/path/icon/权限码（不动父子结构；`client-menus.tsp:21`） | 开发中 |
+| M04.F04.I05 | 删除菜单 | 接口 | 前端+后端 | 删除菜单并级联清理子菜单与角色菜单授权（`client-menus.tsp:30`） | 开发中 |
+| M04.F04.I06 | 同级排序 | 接口 | 前端+后端 | 调整同级菜单的排序顺序（`client-menus.tsp:35`） | 开发中 |
+| M04.F04.I07 | 切换父级 | 接口 | 前端+后端 | 把菜单移动到另一父级下（`client-menus.tsp:44`） | 开发中 |
 | M04.F04.I08 | 当前用户有效菜单 | 查询 | 前端+后端 | 渲染当前用户在指定应用/租户下有权访问的菜单树（详见 me-menus.md；`me.tsp:26`） | 开发中 |
 
 ---

@@ -1,18 +1,95 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "a06e15cf9229f5bd",
-  "summary": "REQ-2026-028 身份面切片批 T6 第 3/3 轮：插入 M01.F05 小节（I01 用户列表（平台级）），admin_users 域镜像登记（F 级行已于第 2 轮落地）",
+  "base_sha": "0ca3882bce543b65",
   "mirror": true,
+  "summary": "REQ-2026-028 身份面切片批 T7 mirror 登记：tenant_applications（M00.F05.I01-I04）+ client_menus（M04.F04.I01-I07）+ apps_public（M04.F01.I06）镜像自 shared BASE，M00.F05/M04.F04 父行规划->开发中",
   "changes": [
     {
-      "id": "M01.F05.I01",
+      "id": "M00.F05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I01",
       "action": "新增",
-      "reason": "REQ-2026-028 身份面切片批 T6 登记（镜像自 shared BASE，REQ-2026-038 人裁新增的 M01.F05 维度）"
+      "name": "列出租户应用",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I02",
+      "action": "新增",
+      "name": "订阅应用",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I03",
+      "action": "新增",
+      "name": "更新应用订阅",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I04",
+      "action": "新增",
+      "name": "移除应用订阅",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I01",
+      "action": "新增",
+      "name": "菜单列表",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I02",
+      "action": "新增",
+      "name": "创建菜单",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I03",
+      "action": "新增",
+      "name": "菜单详情",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I04",
+      "action": "新增",
+      "name": "更新菜单",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I05",
+      "action": "新增",
+      "name": "删除菜单",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I06",
+      "action": "新增",
+      "name": "同级排序",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I07",
+      "action": "新增",
+      "name": "切换父级",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I06",
+      "action": "新增",
+      "name": "公共 client 元数据",
+      "reason": "REQ-2026-028"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
-  "applied_at": "2026-12-16T03:50:25+0800"
+  "applied_at": "2026-12-16T04:16:40+0800"
 }
