@@ -14,13 +14,19 @@ import uuid
 from typing import cast
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tenants.models import OAuthClient, Tenant, TenantApplication, TenantMember
-from tenants.serializers import STATUS_TO_SMALLINT, TenantCreateSerializer, TenantSerializer
+from tenants.serializers import (
+    STATUS_TO_SMALLINT,
+    TenantCreateSerializer,
+    TenantSerializer,
+    TenantUpdateSerializer,
+)
 
 DEFAULT_TENANT_APP = "lab-management"
 
@@ -81,3 +87,50 @@ class TenantDetailView(APIView):
         if tenant is None:
             return Response({"code": "NOT_FOUND", "message": "Tenant not found"}, status=404)
         return Response(TenantSerializer(tenant).data, status=200)
+
+    def patch(self, request: Request, tenant_id: uuid.UUID) -> Response:
+        """oracle [id]/route.ts PATCH 全镜像（M00.F01.I04）。
+
+        无 body / 非 dict / 校验败 -> 400 BAD_REQUEST；缺行 404；
+        空补丁（strip 后无字段）-> 原样返回（updatedAt 不动）；tenantKey
+        撞唯一键 -> 409 CONFLICT；其余逐键写 + updated_at 刷新。
+        """
+        if not request.body:
+            return Response({"code": "BAD_REQUEST", "message": "Invalid body"}, status=400)
+        body = request.data
+        if not isinstance(body, dict):
+            return Response({"code": "BAD_REQUEST", "message": "Invalid body"}, status=400)
+        in_ser = TenantUpdateSerializer(data=body)
+        if not in_ser.is_valid():
+            return Response(
+                {"code": "BAD_REQUEST", "message": "Invalid body", "details": in_ser.errors},
+                status=400,
+            )
+        data = in_ser.validated_data
+        tenant = Tenant.objects.filter(id=tenant_id).first()
+        if tenant is None:
+            return Response({"code": "NOT_FOUND", "message": "Tenant not found"}, status=404)
+        if not data:
+            return Response(TenantSerializer(tenant).data, status=200)
+        if "name" in data:
+            tenant.name = cast(str, data["name"])
+        if "tenant_key" in data:
+            tenant.tenant_key = cast(str, data["tenant_key"])
+        if "status" in data:
+            tenant.status = STATUS_TO_SMALLINT[cast(str, data["status"])]
+        tenant.updated_at = timezone.now()
+        try:
+            tenant.save()
+        except IntegrityError:
+            return Response(
+                {"code": "CONFLICT", "message": "Tenant key already exists"}, status=409
+            )
+        return Response(TenantSerializer(tenant).data, status=200)
+
+    def delete(self, _request: Request, tenant_id: uuid.UUID) -> Response:
+        """oracle DELETE 镜像（M00.F01.I05）：预查 404 / 命中 204，DB FK 级联清成员与订阅。"""
+        tenant = Tenant.objects.filter(id=tenant_id).first()
+        if tenant is None:
+            return Response({"code": "NOT_FOUND", "message": "Tenant not found"}, status=404)
+        tenant.delete()
+        return Response(status=204)

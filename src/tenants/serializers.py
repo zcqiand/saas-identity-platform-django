@@ -37,3 +37,17 @@ class TenantCreateSerializer(serializers.Serializer[dict[str, str]]):
 
     tenantKey = serializers.CharField(source="tenant_key", max_length=64)  # noqa: N815
     name = serializers.CharField(max_length=128)
+
+
+class TenantUpdateSerializer(serializers.Serializer[dict[str, object]]):
+    """契约 UpdateTenantRequest（nextjs oracle UpdateTenantBody zod 全镜像）。
+
+    name min2/max128、tenantKey min2/max64、status 两态正典枚举 active|suspended；
+    未知键 DRF 静默剥离（zod strip 同语义）；全 optional。
+    """
+
+    name = serializers.CharField(min_length=2, max_length=128, required=False)
+    tenantKey = serializers.CharField(  # noqa: N815
+        source="tenant_key", min_length=2, max_length=64, required=False
+    )
+    status = serializers.ChoiceField(choices=("active", "suspended"), required=False)

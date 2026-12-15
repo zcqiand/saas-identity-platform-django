@@ -3,6 +3,19 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(tenants): admin-tenants 写面收链 2 op（2026-12-16 身份面切片批 Task 8，
+  REQ-2026-028）——PATCH/DELETE /api/v1/admin/tenants/{id}（M00.F01.I04/I05，
+  nextjs oracle [id]/route.ts 全镜像：name min2/max128、tenantKey min2/max64、
+  status 两态正典枚举、无 body/非 dict/校验败 400、空补丁 zod-strip 原样返回
+  updatedAt 不动、tenantKey 撞唯一键 409 CONFLICT 同 create 族信封、DELETE 预查
+  404/命中 204 DB FK 级联清成员与订阅）+ route parity SLICE 补齐 47 op 全量
+  （T6 admin 7 op + 本批 2 op，禁手写路径全 manifest 核对）+ authn/oauth 遗留
+  Any 全清偿（SysUser/OauthCode/Principal 真类型 TYPE_CHECKING + dict[str, object]
+  + cast 收窄，errors.py DRF handler context Any 带理由留守）。
+  - 镜像登记 M00.F01.I04/I05 经 tree_change --report→--apply（免批 mirror，
+    REQ-2026-028 锚），token 一写一焚 --status 归零自查过。
+  - 14 新单测（patch 10 + delete 4）TDD red→green（405 → 全绿），仓内 pytest
+    192 全绿，mypy --strict 77 文件 0 错误，L0-L5 全绿。
 - feat(domains): tenants 子域其二 + clients/apps 面 12 op（2026-12-16 身份面切片批 Task 7，
   REQ-2026-028）——tenant_applications 4 op（M00.F05.I01-I04，CT 黑盒仲裁：订阅重复
   **400** 非 nextjs 409（CT 按 target 名分叉，django 落 400 rails 正典）+ expireTime

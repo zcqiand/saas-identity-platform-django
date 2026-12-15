@@ -1,95 +1,25 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "0ca3882bce543b65",
+  "base_sha": "c8505c75546b103f",
   "mirror": true,
-  "summary": "REQ-2026-028 身份面切片批 T7 mirror 登记：tenant_applications（M00.F05.I01-I04）+ client_menus（M04.F04.I01-I07）+ apps_public（M04.F01.I06）镜像自 shared BASE，M00.F05/M04.F04 父行规划->开发中",
+  "summary": "REQ-2026-028 身份面切片批 T8 mirror 登记：M00.F01.I04/I05（更新租户/删除租户）镜像自 shared BASE，admin-tenants 五 op 补齐（route-parity 收链）",
   "changes": [
     {
-      "id": "M00.F05",
-      "action": "变更",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M00.F05.I01",
+      "id": "M00.F01.I04",
       "action": "新增",
-      "name": "列出租户应用",
+      "name": "更新租户",
       "reason": "REQ-2026-028"
     },
     {
-      "id": "M00.F05.I02",
+      "id": "M00.F01.I05",
       "action": "新增",
-      "name": "订阅应用",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M00.F05.I03",
-      "action": "新增",
-      "name": "更新应用订阅",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M00.F05.I04",
-      "action": "新增",
-      "name": "移除应用订阅",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04",
-      "action": "变更",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I01",
-      "action": "新增",
-      "name": "菜单列表",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I02",
-      "action": "新增",
-      "name": "创建菜单",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I03",
-      "action": "新增",
-      "name": "菜单详情",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I04",
-      "action": "新增",
-      "name": "更新菜单",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I05",
-      "action": "新增",
-      "name": "删除菜单",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I06",
-      "action": "新增",
-      "name": "同级排序",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F04.I07",
-      "action": "新增",
-      "name": "切换父级",
-      "reason": "REQ-2026-028"
-    },
-    {
-      "id": "M04.F01.I06",
-      "action": "新增",
-      "name": "公共 client 元数据",
+      "name": "删除租户",
       "reason": "REQ-2026-028"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
-  "applied_at": "2026-12-16T04:16:40+0800"
+  "applied_at": "2026-12-16T04:54:26+0800"
 }
