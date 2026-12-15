@@ -1,27 +1,27 @@
 {
   "project": "saas-identity-platform-django",
-  "summary": "REQ-2026-028 身份面切片批 T2：auth 域 2 op 镜像自 shared BASE 登记 I01/I06（消费子集，恒真链 seam 落地随切片开发中）",
+  "summary": "REQ-2026-028 身份面切片批 T3：oauth 域 2 op 镜像自 shared BASE 登记 I01/I02（消费子集，rails app/services/oauth 全镜像随切片开发中）",
   "mirror": true,
   "changes": [
     {
-      "id": "M01.F04.I01",
+      "id": "M04.F03.I01",
       "action": "新增",
-      "name": "密码登录",
+      "name": "授权码签发",
       "delivery": "前端+后端",
-      "reason": "REQ-2026-028：auth 域切片（T2）落地 POST /auth/login（恒真链：账密+clientId 透传 saas IdP 换真 token，4xx→401 不透传 / 5xx→502 SAAS_UNAVAILABLE）。镜像自 shared BASE M01.F04.I01（已上线，sessions.tsp:55-59），消费仓挑子集（规则六）。"
+      "reason": "REQ-2026-028：oauth 域切片（T3）落地 POST /oauth/authorize（rails Oauth::AuthorizeService 全镜像：Bearer 主体+redirect 白名单+scope 必填人裁③→一次性 ac_<uuid> 5 分钟，缺 scope 400 家族正典）。镜像自 shared BASE M04.F03.I01（已上线，oauth.tsp:10），消费仓挑子集（规则六）。"
     },
     {
-      "id": "M01.F04.I06",
+      "id": "M04.F03.I02",
       "action": "新增",
-      "name": "登出（本地清理 + 全局 SSO）",
+      "name": "OIDC token 端点（双 grant）",
       "delivery": "前端+后端",
-      "reason": "REQ-2026-028：auth 域切片（T2）落地 POST /auth/logout（家族正典恒 204，token 缺失/无效也 204）。镜像自 shared BASE M01.F04.I06（已上线，sessions.tsp:63），消费仓挑子集（规则六）。"
+      "reason": "REQ-2026-028：oauth 域切片（T3）落地 POST /oauth/token（rails Oauth::TokenService 全镜像：authorization_code 一次性原子消费+refresh_token 事务内 rotate，token 对落库 persist_token_pair 形状）。镜像自 shared BASE M04.F03.I02（已上线，oauth.tsp:15，I08+I09 合并单 op），消费仓挑子集（规则六）。"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
   "approved": false,
-  "base_sha": "2ea67e525de64ad5",
-  "applied_at": "2026-12-16T01:14:01+0800"
+  "base_sha": "7600dff60b41aa53",
+  "applied_at": "2026-12-16T01:56:28+0800"
 }

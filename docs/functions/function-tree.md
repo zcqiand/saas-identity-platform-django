@@ -90,6 +90,15 @@
 | M04.F03 | 身份认证 | OAuth authorize + token + refresh | 规划 |
 | M04.F04 | 菜单管理 | 菜单 CRUD + 结构 + 当前用户菜单 | 规划 |
 
+### M04.F03 身份认证
+
+> oauth 域 2 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T3 登记 I01/I02；F04 菜单本仓暂不消费）。
+
+| 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
+|---|---|---|---|---|---|
+| M04.F03.I01 | 授权码签发 | 接口 | 前端+后端 | 校验 session+redirect_uri+scope 后签发一次性 authorization_code（`oauth.tsp:10`） | 开发中 |
+| M04.F03.I02 | OIDC token 端点（双 grant） | 接口 | 前端+后端 | `/oauth/token` 接收 authorization_code / refresh_token 双 grant，返回 access_token（可同时轮换 refresh_token；`oauth.tsp:15`；合并 I03） | 开发中 |
+
 ---
 
 ## 已废弃功能子项

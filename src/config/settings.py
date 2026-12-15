@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     # tests/test_schema_parity.py 逐列对账拦截）
     "entities",
     "authn",
+    "oauth",
 ]
 
 MIDDLEWARE = [

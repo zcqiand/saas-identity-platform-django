@@ -3,6 +3,24 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(oauth): oauth 域 2 op（2026-12-16 身份面切片批 Task 3，REQ-2026-028）——
+  POST /api/v1/oauth/authorize（M04.F03.I01）+ POST /api/v1/oauth/token（M04.F03.I02），
+  rails app/services/oauth 全镜像（家族正典）：
+  authorize = Bearer 主体（tenant_id 取 Principal claim，body tenantId 忽略）+
+  responseType 必须 "code" + scope 必填非空（2026-12-08 人裁③，缺/空 400 家族正典
+  非 fastapi 422）+ client 存在性 + redirect 白名单（精确相等或前缀+'?'，DB 逗号
+  串）→ code "ac_<uuid>" 5 分钟落 oauth_code，响应 {code, state}；
+  token = 匿名面 AllowAny 双 grant：authorization_code 一次性消费（code 绑
+  clientId、redirectUri 逐字比对、过期整行废弃、claim 原子性按 code 谓词删行校验
+  影响行数）、refresh_token 同事务 rotate（旧行标 revoked、scope 继承 access 行、
+  tenant 继承）；错误恒 400 {code: INVALID_CLIENT/INVALID_GRANT/INVALID_REQUEST/
+  UNSUPPORTED_GRANT_TYPE}（rails TokenError 镜像）；token 对落库 persist_token_pair
+  形状（access 行 "n/a" 1h + refresh rt_<uuid> 30d，两行带 tenant_id）；access JWT
+  本地 mint HS256（T2 claims 同构）。
+  - route parity SLICE 补 2 op；镜像登记 M04.F03.I01/I02 经 tree_change --report→
+    --apply（免批 mirror，REQ-2026-028 锚），token 一写一焚 --status 归零自查过；
+  - tests/test_oauth_domain.py 20 例 TDD（red 404 路由缺失→green），仓内 pytest
+    51 全绿，gate L0-L5 exit 0（软告警 4 条：开发中无需求文档引用，非阻断）。
 - refactor(authn): 代理形返工本地验密形（2026-12-16 Controller 架构裁决 supersedes
   同批 round 1；saasp 家族即 IdP 本体，代理形使自目标登录=nextjs 执行、契约双闸
   对 auth 域空转，且 prod 登录硬依赖 nextjs 可用性——六栈正典全本地验密）。

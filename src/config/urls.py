@@ -17,4 +17,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include("tenants.urls")),
     # auth 2 op（M01.F04.I01/I06）—— authn 域（恒真链 seam）
     path("api/v1/", include("authn.urls")),
+    # oauth 2 op（M04.F03.I01/I02）—— oauth 域（rails app/services/oauth 全镜像）
+    path("api/v1/", include("oauth.urls")),
 ]
