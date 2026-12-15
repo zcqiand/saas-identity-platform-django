@@ -1,19 +1,29 @@
-"""auth 域 2 op（M01.F04.I01 login / I06 logout）+ AuthService seam 单测（切片批 T2）。
+"""auth 域 2 op（M01.F04.I01 login / I06 logout）本地验密单测（切片批 T2 返工 round 1）。
+
+架构裁决（controller round 1）：saasp 家族六栈正典全**本地验密**（rails/laravel
+LoginService 全文镜像）——查询 SysUser 本地校验 + 本地 mint JWT；不是 lab 家族的
+代理 saas IdP 形（plan T2 原文系 lab 语言误植入）。
 
 契约 SSOT：shared emit openapi（contract DTO 区 = 形状真源）+ CT tests/auth.test.ts
 断言（黑盒仲裁）：
-- login 正确凭证 200 + LoginResponse 必填字段齐全（tokenType=Bearer / expiresIn=3600 /
-  availableTenants 行 = TenantMembership 六键）；
-- 错密码 401 全等（family 约定）；登出 200/204 成功态。
-家族语义（恒真链，REQ-2026-023 lab 五仓同款裁定）：dev 密码登录内部代理 saas IdP
-（saas-nextjs）换 token；错误映射 saas 4xx → 401 不透传 / 5xx·不可达 → 502
-SAAS_UNAVAILABLE。单测以 fake seam 注入 authn.state，禁真 HTTP。
+- login 正确凭证 200 + LoginResponse 必填字段齐全（tokenType=Bearer /
+  expiresIn=JWT_TTL_SECONDS=3600 / availableTenants 行 = TenantMembership 六键）；
+- 错密码 401 全等（家族约定）；未知用户同形状（禁用户枚举分叉）；登出 200/204。
+家族语义（rails app/services/auth/login_service.rb 镜像）：
+- 密码校验 "plain:{password}" 前缀直等，否则 bcrypt（SysUser.password_matches 镜像）；
+- tenantId = 首个 active(status=1) membership 且 tenant 本身 active，否则 403；
+- availableTenants：active memberships，clientId 有订阅集则过滤到订阅内；
+- token 对落库：access 行 access_token="n/a"，refresh 行 rt_<uuid> 30 天，两行带
+  tenantId（refresh rotate 继承语义，rails persist_token_pair 镜像）。
 """
 
 from __future__ import annotations
 
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 
+import jwt as pyjwt
 import pytest
 from rest_framework.test import APIClient
 
@@ -23,73 +33,47 @@ SEED_USER = {"username": "alice", "password": "dev123456", "clientId": "lab-mana
 
 ALICE_ID = "00000000-0000-0000-0000-b00000000001"
 ACME_ID = "00000000-0000-0000-0000-000000000001"
-
-# saas IdP（nextjs 正典）LoginResponse 形状 —— fake seam 返回它，钉「真 token 直通非 noop」。
-SAAS_LOGIN_PAYLOAD: dict[str, Any] = {
-    "user": {
-        "id": ALICE_ID,
-        "username": "alice",
-        "email": "alice@saas.dev",  # email-validator 拒 special-use 域（.local/.example）
-        "status": "active",
-        "createdAt": "2026-01-20T16:00:00+08:00",
-        "updatedAt": "2026-01-20T16:00:00+08:00",
-    },
-    "availableTenants": [
-        {
-            "id": "00000000-0000-0000-0000-c00000000001",
-            "userId": ALICE_ID,
-            "tenantId": ACME_ID,
-            "roleIds": ["00000000-0000-0000-0000-a00000000001"],
-            "status": "active",
-            "joinedAt": "2026-01-20T16:00:00+08:00",
-        }
-    ],
-    "userId": ALICE_ID,
-    "currentTenantId": ACME_ID,
-    "accessToken": "saas-access-token-1",
-    "refreshToken": "saas-refresh-token-1",
-    "tokenType": "Bearer",
-    "expiresIn": 3600,
-    "clientId": "lab-management",
-}
+MEMBER_ID = "00000000-0000-0000-0000-c00000000001"
+ROLE_ID = "00000000-0000-0000-0000-a00000000001"
 
 
-class FakeSaasIdp:
-    """HttpSaasIdpClient 替身（SaasIdpClient Protocol 同形）：可注错、记录出站调用。"""
-
-    def __init__(self) -> None:
-        self.calls: list[dict[str, str]] = []
-        self.failure: Exception | None = None
-
-    def login(self, username: str, password: str, client_id: str) -> Any:
-        from saas_identity_platform_django.contract.models import LoginResponse
-
-        self.calls.append({"username": username, "password": password, "clientId": client_id})
-        if self.failure is not None:
-            raise self.failure
-        return LoginResponse.model_validate(SAAS_LOGIN_PAYLOAD)
+def _iso_ms(dt: datetime) -> str:
+    """toISOString 同形（毫秒精度 + Z）；Django 读回为 TIME_ZONE aware，归 UTC。"""
+    utc = dt.astimezone(UTC)
+    return utc.strftime("%Y-%m-%dT%H:%M:%S.") + f"{utc.microsecond // 1000:03d}Z"
 
 
 @pytest.fixture()
-def fake_saas() -> FakeSaasIdp:
-    return FakeSaasIdp()
+def api() -> APIClient:
+    return APIClient()
 
 
-@pytest.fixture()
-def api(fake_saas: FakeSaasIdp) -> APIClient:
-    """fake seam 挂缝（authn.state）+ APIClient。登录/登出不触 DB，无需 django_db。"""
-    from authn.state import reset_saas_client, set_saas_client
+# ---------- 密码校验镜像（SysUser.password_matches，rails password_matches? 同语义） ----------
 
-    set_saas_client(fake_saas)
-    yield APIClient()
-    reset_saas_client()
+
+@pytest.mark.fn("M01.F04.I01")
+def test_password_matches_family_semantics() -> None:
+    from authn.service import password_matches
+
+    assert password_matches("plain:dev123456", "dev123456")  # 前缀直等
+    assert not password_matches("plain:dev123456", "wrong")  # 前缀不等
+    import bcrypt
+
+    real = bcrypt.hashpw(b"dev123456", bcrypt.gensalt()).decode()
+    assert password_matches(real, "dev123456")  # bcrypt 兜底分支
+    assert not password_matches(real, "wrong")
+    assert not password_matches("garbage-not-a-hash", "dev123456")  # InvalidHash → False
 
 
 # ---------- M01.F04.I01 POST /auth/login ----------
 
 
+@pytest.mark.django_db
 @pytest.mark.fn("M01.F04.I01")
 def test_login_200_full_contract_shape(api: APIClient) -> None:
+    from config import settings as dj_settings
+    from entities import models as entities
+
     resp = api.post(LOGIN_URL, SEED_USER, format="json")
     assert resp.status_code == 200, resp.content
     body = resp.json()
@@ -104,51 +88,110 @@ def test_login_200_full_contract_shape(api: APIClient) -> None:
     ):
         assert body.get(key) is not None, f"login 响应缺 {key}"
     assert body["tokenType"] == "Bearer"
-    assert body["expiresIn"] == 3600
+    assert body["expiresIn"] == dj_settings.JWT_TTL_SECONDS == 3600
     assert body["userId"] == ALICE_ID
     assert body["currentTenantId"] == ACME_ID
     assert body["clientId"] == "lab-management"
-    assert isinstance(body["availableTenants"], list) and body["availableTenants"]
-    # availableTenants 行 = TenantMembership（ADR-0032 扁平六键）
+    # user 子形状（nextjs 正典：契约 SysUser 六键，email None 剔除）
+    alice = entities.SysUser.objects.get(id=ALICE_ID)
+    assert body["user"]["id"] == ALICE_ID
+    assert body["user"]["username"] == "alice"
+    assert body["user"]["email"] == alice.email
+    assert body["user"]["status"] == "active"
+    assert body["user"]["createdAt"] == _iso_ms(alice.created_at)
+    assert body["user"]["updatedAt"] == _iso_ms(alice.updated_at)
+    # availableTenants 行 = TenantMembership 六键（ADR-0032 扁平）。
+    # 种子 alice 有两条 active membership（acme c...0001 + tenant 0002 c...0006），
+    # TenantApplication 无种子 → clientId 无订阅集 → 不过滤（rails 正典）→ 两行全出，
+    # 按 created_at 排序 acme（currentTenantId）在前。
+    rows = body["availableTenants"]
+    assert isinstance(rows, list) and len(rows) == 2
+    row = rows[0]
     for key in ("id", "userId", "tenantId", "roleIds", "status", "joinedAt"):
-        assert body["availableTenants"][0].get(key) is not None, f"availableTenants 行缺 {key}"
-    # 恒真链：accessToken = saas 换来的真 token（非 noop 假 token）
-    assert body["accessToken"] == "saas-access-token-1"
+        assert row.get(key) is not None, f"availableTenants 行缺 {key}"
+    assert row["id"] == MEMBER_ID
+    assert row["tenantId"] == ACME_ID
+    assert row["roleIds"] == [ROLE_ID]
+    assert row["status"] == "active"
+    member = entities.TenantMember.objects.get(id=MEMBER_ID)
+    assert row["joinedAt"] == _iso_ms(member.created_at)
+    assert rows[1]["tenantId"] == "00000000-0000-0000-0000-000000000002"
+    # accessToken = 本地 mint 的真 JWT（claims 家族形状：sub/tenant_id/iss/aud）
+    claims: dict[str, Any] = pyjwt.decode(
+        body["accessToken"],
+        dj_settings.JWT_SIGNING_KEY,
+        algorithms=["HS256"],
+        issuer=dj_settings.JWT_ISSUER,
+        audience=dj_settings.JWT_AUDIENCE,
+    )
+    assert claims["sub"] == ALICE_ID
+    assert claims["tenant_id"] == ACME_ID
+    # refreshToken = rt_<uuid> 不透明串（rails persist_token_pair 镜像）
+    assert body["refreshToken"].startswith("rt_")
+    # token 对落库（refresh rotate 继承语义：两行都带 tenantId）
+    access = entities.OauthAccessToken.objects.get(client_id="lab-management", user_id=ALICE_ID)
+    assert access.access_token == "n/a"
+    assert access.token_id.startswith("at_")
+    assert str(access.tenant_id) == ACME_ID
+    assert access.revoked is False
+    refresh = entities.OauthRefreshToken.objects.get(refresh_token=body["refreshToken"])
+    assert str(refresh.tenant_id) == ACME_ID
+    assert str(refresh.access_token_id) == str(access.id)
 
 
+@pytest.mark.django_db
 @pytest.mark.fn("M01.F04.I01")
-def test_login_passthrough_credentials_and_client_id(
-    api: APIClient, fake_saas: FakeSaasIdp
-) -> None:
-    assert api.post(LOGIN_URL, SEED_USER, format="json").status_code == 200
-    assert fake_saas.calls == [
-        {"username": "alice", "password": "dev123456", "clientId": "lab-management"}
-    ]
+def test_login_unknown_user_same_401_shape_as_wrong_password(api: APIClient) -> None:
+    """未知用户与错密码同 401 同 body（不泄露存在性，rails/laravel 镜像）。"""
+    wrong = api.post(LOGIN_URL, {**SEED_USER, "password": "wrong-password"}, format="json")
+    unknown = api.post(LOGIN_URL, {**SEED_USER, "username": "no-such-user"}, format="json")
+    assert wrong.status_code == 401
+    assert unknown.status_code == 401
+    assert wrong.json() == unknown.json()
+    assert wrong.json()["code"] == "INVALID_CREDENTIALS"
 
 
+@pytest.mark.django_db
 @pytest.mark.fn("M01.F04.I01")
-def test_login_wrong_password_401_not_passthrough(api: APIClient, fake_saas: FakeSaasIdp) -> None:
-    """saas 4xx → 401 INVALID_CREDENTIALS，不透传 saas 内部错误码。"""
-    from authn.saas_client import SaasRejectedError
+def test_login_membership_not_active_403(api: APIClient) -> None:
+    """status 非 active 语义：membership 非 active（或缺失）→ 403（rails AccessDenied 镜像）。"""
+    from entities import models as entities
 
-    fake_saas.failure = SaasRejectedError('saas auth/login 401 {"error":"invalid_credentials"}')
-    resp = api.post(LOGIN_URL, {**SEED_USER, "password": "wrong-password"}, format="json")
-    assert resp.status_code == 401
-    body = resp.json()
-    assert body["code"] == "INVALID_CREDENTIALS"
-    assert "invalid_credentials" not in body["message"]  # saas 内部串不透传
+    ghost = entities.SysUser.objects.create(
+        id=uuid.uuid4(),
+        username="dj-auth-invited",
+        password="plain:dev123456",
+        status=1,
+    )
+    # invited(status=2) membership 不算 active → 403
+    entities.TenantMember.objects.create(
+        id=uuid.uuid4(), tenant_id=ACME_ID, user_id=ghost.id, status=2
+    )
+    resp = api.post(LOGIN_URL, {**SEED_USER, "username": ghost.username}, format="json")
+    assert resp.status_code == 403
+    assert resp.json()["code"] == "FORBIDDEN"
+
+    lonely = entities.SysUser.objects.create(
+        id=uuid.uuid4(),
+        username="dj-auth-lonely",
+        password="plain:dev123456",
+        status=1,
+    )
+    resp = api.post(LOGIN_URL, {**SEED_USER, "username": lonely.username}, format="json")
+    assert resp.status_code == 403
+    assert resp.json()["code"] == "FORBIDDEN"
 
 
+@pytest.mark.django_db
 @pytest.mark.fn("M01.F04.I01")
-def test_login_saas_5xx_502_saas_unavailable(api: APIClient, fake_saas: FakeSaasIdp) -> None:
-    from authn.saas_client import SaasUnavailableError
-
-    fake_saas.failure = SaasUnavailableError("saas auth/login 5xx: 503")
-    resp = api.post(LOGIN_URL, SEED_USER, format="json")
-    assert resp.status_code == 502
-    assert resp.json()["code"] == "SAAS_UNAVAILABLE"
+def test_login_unknown_client_400(api: APIClient) -> None:
+    """未知 clientId → 400（rails ArgumentError / laravel InvalidArgumentException 镜像）。"""
+    resp = api.post(LOGIN_URL, {**SEED_USER, "clientId": "no-such-client"}, format="json")
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "BAD_REQUEST"
 
 
+@pytest.mark.django_db
 @pytest.mark.fn("M01.F04.I01")
 def test_login_missing_field_400(api: APIClient) -> None:
     resp = api.post(LOGIN_URL, {"username": "alice"}, format="json")
@@ -171,79 +214,3 @@ def test_logout_without_or_invalid_token_still_204(api: APIClient) -> None:
     # nextjs 正典：即便 token 缺失/无效也 204（不泄露 token 状态信息）
     assert api.post(LOGOUT_URL).status_code == 204
     assert api.post(LOGOUT_URL, HTTP_AUTHORIZATION="Bearer not-a-jwt").status_code == 204
-
-
-# ---------- HttpSaasIdpClient 出站面（真 HTTP 客户端，transport monkeypatch 不真连） ----------
-
-
-class _FakeResp:
-    def __init__(self, status_code: int, payload: Any) -> None:
-        self.status_code = status_code
-        self._payload = payload
-
-    def json(self) -> Any:
-        return self._payload
-
-    @property
-    def text(self) -> str:
-        return str(self._payload)
-
-
-@pytest.mark.fn("M01.F04.I01")
-def test_saas_client_outbound_login_body_and_parse(monkeypatch: pytest.MonkeyPatch) -> None:
-    """出站 body 账密+clientId 原值透传（URL=SAAS_BASE_URL+登录路径），200 解析为契约 DTO。"""
-    from authn.saas_client import HttpSaasIdpClient
-    from saas_identity_platform_django.contract.models import LoginResponse
-
-    seen: dict[str, Any] = {}
-
-    def fake_request(method: str, url: str, json: Any = None, **_kw: Any) -> _FakeResp:
-        seen.update({"method": method, "url": url, "json": json})
-        return _FakeResp(200, SAAS_LOGIN_PAYLOAD)
-
-    monkeypatch.setattr("authn.saas_client.httpx.request", fake_request)
-    client = HttpSaasIdpClient(base_url="http://saas-test:5101")
-    result = client.login("alice", "dev123456", "lab-management")
-    assert seen["method"] == "POST"
-    assert seen["url"] == "http://saas-test:5101/api/v1/auth/login"
-    assert seen["json"] == {
-        "username": "alice",
-        "password": "dev123456",
-        "clientId": "lab-management",
-    }
-    assert isinstance(result, LoginResponse)
-    assert str(result.userId) == ALICE_ID  # 契约 DTO 解析 UUID，JSON 化后才是字符串
-
-
-@pytest.mark.fn("M01.F04.I01")
-def test_saas_client_status_mapping(monkeypatch: pytest.MonkeyPatch) -> None:
-    """出站错误分流：saas 4xx → SaasRejectedError；5xx/连接失败 → SaasUnavailableError。"""
-    import httpx
-
-    from authn.saas_client import HttpSaasIdpClient, SaasRejectedError, SaasUnavailableError
-
-    client = HttpSaasIdpClient(base_url="http://saas-test:5101")
-
-    def status_resp(status_code: int) -> _FakeResp:
-        return _FakeResp(status_code, {"error": "x"})
-
-    for bad in (400, 401, 404, 422):
-        monkeypatch.setattr(
-            "authn.saas_client.httpx.request",
-            lambda _m, _u, _s=bad, **_kw: status_resp(_s),
-        )
-        with pytest.raises(SaasRejectedError):
-            client.login("alice", "dev123456", "lab-management")
-    for bad in (500, 502, 503):
-        monkeypatch.setattr(
-            "authn.saas_client.httpx.request",
-            lambda _m, _u, _s=bad, **_kw: status_resp(_s),
-        )
-        with pytest.raises(SaasUnavailableError):
-            client.login("alice", "dev123456", "lab-management")
-    monkeypatch.setattr(
-        "authn.saas_client.httpx.request",
-        lambda _m, _u, **_kw: (_ for _ in ()).throw(httpx.TransportError("boom")),
-    )
-    with pytest.raises(SaasUnavailableError):
-        client.login("alice", "dev123456", "lab-management")

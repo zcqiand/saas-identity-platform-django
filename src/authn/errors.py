@@ -1,7 +1,8 @@
 """authn 域家族错误契约 —— ErrorResponse {code,message} 信封 + 异常→HTTP 映射。
 
-- 登录错误映射（恒真链裁定）：saas 4xx → 401 INVALID_CREDENTIALS（不透传 saas 内部码）；
-  saas 5xx/不可达 → 502 SAAS_UNAVAILABLE（REQ-2026-023 家族统一码）。
+- 登录错误映射（本地验密，rails LoginService 镜像）：未知用户/错密码 → 401
+  INVALID_CREDENTIALS 同 body（不泄露存在性）；无 active membership/tenant 停用 →
+  403 FORBIDDEN；未知 clientId → 400。
 - envelope_exception_handler 注册为 DRF EXCEPTION_HANDLER：ApiError → {code,message}
   信封，其余 DRF 原生异常走默认处理（tenants 域手工信封不受影响）。
 """
@@ -33,11 +34,11 @@ class InvalidCredentialsError(ApiError):
     code = "INVALID_CREDENTIALS"
 
 
-class SaasIdpUnavailableError(ApiError):
-    """saas IdP 5xx/不可达 → 502 SAAS_UNAVAILABLE（REQ-2026-023 家族统一码）。"""
+class AccessDeniedError(ApiError):
+    """无 active membership / tenant 停用 → 403 FORBIDDEN（rails AccessDenied 镜像）。"""
 
-    status_code = 502
-    code = "SAAS_UNAVAILABLE"
+    status_code = 403
+    code = "FORBIDDEN"
 
 
 def envelope_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:

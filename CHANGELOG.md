@@ -3,7 +3,34 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
-- feat(authn): auth 域 2 op + AuthService seam（2026-12-15 身份面切片批 Task 2）。
+- refactor(authn): 代理形返工本地验密形（2026-12-16 Controller 架构裁决 supersedes
+  同批 round 1；saasp 家族即 IdP 本体，代理形使自目标登录=nextjs 执行、契约双闸
+  对 auth 域空转，且 prod 登录硬依赖 nextjs 可用性——六栈正典全本地验密）。
+  - AuthService.login 本地验密（rails LoginService 全镜像）：`plain:{password}`
+    前缀直等 + 非 `plain:` 走 bcrypt 兜底（`$2a$/$2b$/$2y$` 前缀校验，
+    InvalidHash→False，laravel SysUser::passwordMatches 同款）；未知用户与错密
+    同 401 body（禁用户枚举分叉）；tenantId=首条 active membership（tenant 须
+    active，否则 403）；availableTenants=active memberships，clientId 有订阅集
+    （TenantApplication 非空）才过滤（rails 正典；nextjs inner join 恒过滤，分叉
+    在案）；未知 clientId→400（rails ArgumentError 镜像）。
+  - JWT 本地 mint：HS256，claims {sub, tenant_id, iat, exp, iss, aud}（laravel
+    JwtService.encode merge 形状 / nextjs signToken 同构），TTL=JWT_TTL_SECONDS；
+    token 对落库镜像 rails persist_token_pair（access 行 token_id=at_<uuid>/
+    access_token="n/a"/1h，refresh 行 rt_<uuid>/30d，两行都带 tenant_id 供
+    refresh rotate 继承）。
+  - 退役出站代理面：saas_client.py / state.py / SaasIdpUnavailableError(502) /
+    SaasRejectedError / SAAS_BASE_URL（settings + .env.example/.env.test/
+    .env.local/.env.production + deploy 脚本自举与补键两处 + ci.yml test/smoke
+    两处）；httpx/pydantic 依赖退役（email-validator 留守）；errors 增
+    AccessDeniedError(403 FORBIDDEN)。JWT×4 fail-fast 不变。
+  - 测试返工 TDD red→green（10 例）：502/出站映射 seam 测试删除，换本地负路径
+    （错密=未知用户同形 401 / membership 非 active 403 / 未知 clientId 400 /
+    缺字段 400 保留）；password_matches 家族语义直测；JWT claims pyjwt.decode
+    验签 + token 对落库断言；availableTenants 按种子断两行（alice 双 active
+    membership，TenantApplication 无种子→不过滤）。CT tests/auth.test.ts 仍黑盒
+    仲裁。gate L0-L5 全绿。
+- feat(authn): auth 域 2 op + AuthService seam（2026-12-15 身份面切片批 Task 2，
+  **已被上条返工取代，架构史留档**）。
   - `src/authn/` 新包：views（POST /api/v1/auth/login M01.F04.I01 / POST
     /api/v1/auth/logout M01.F04.I06，公开面 AllowAny）+ service（错误映射：saas
     4xx→401 INVALID_CREDENTIALS 不透传；5xx/不可达→502 SAAS_UNAVAILABLE）+

@@ -12,11 +12,10 @@ dependencies = [
     # 归一 postgres 后端，django-stubs 插件启动即真实 import settings——本地靠全局
     # anaconda 掩盖，CI/容器 fresh 环境即 ImproperlyConfigured（run 48453022714 实锤）
     "psycopg2-binary>=2.9",
-    # authn 域（恒真链 seam）：httpx 出站 + 契约 DTO 生成物 pydantic 消费
-    # （EmailStr 需 email-validator——fresh 环境缺即 contract import 崩，三面同批：
-    # pyproject + Dockerfile + ci.yml，django-stack-ledger CI pip 清单三处面指纹）
-    "httpx>=0.28",
-    "pydantic>=2.12",
+    # authn 域本地验密（rails LoginService 镜像）：plain: 前缀直等 + bcrypt 兜底分支
+    "bcrypt>=4.1",
+    # email-validator 留守（round 1 裁决）：契约 DTO EmailStr 消费面（T4+ 消费时随
+    # pydantic 一并回归；当前无人 import contract.models，仅 L0.5/依赖面占位）
     "email-validator>=2.2",
 ]
 

@@ -10,9 +10,9 @@
 #
 # 与姊妹仓 lab-management-system-fastapi.sh 的差异:
 #   - 运行时 Django 5 + gunicorn config.wsgi，健康探针 /health；端口 X17 段 5113（host=container）
-#   - settings 十键 fail-fast（DJANGO_SECRET_KEY/DEBUG/ALLOWED_HOSTS/DATABASE_URL/
-#     JWT_SIGNING_KEY/ISSUER/AUDIENCE/TTL_SECONDS + SAAS_BASE_URL +
-#     SAAS_CORS_ALLOWED_ORIGINS），缺一容器启动即崩
+#   - settings 九键 fail-fast（DJANGO_SECRET_KEY/DEBUG/ALLOWED_HOSTS/DATABASE_URL/
+#     JWT_SIGNING_KEY/ISSUER/AUDIENCE/TTL_SECONDS + SAAS_CORS_ALLOWED_ORIGINS），
+#     缺一容器启动即崩
 #   - models 全 managed=False（DB-First，schema 归 shared drizzle SSOT）→ 无 migrate 环节
 #
 # 前置: deploy 用户需在 docker 组中(sudo usermod -aG docker deploy)。
@@ -56,8 +56,6 @@ if [ ! -f "$BASE/django.env" ]; then
     printf 'JWT_ISSUER=saas-identity-platform\n'
     printf 'JWT_AUDIENCE=saas-identity-platform-clients\n'
     printf 'JWT_TTL_SECONDS=3600\n'
-    # 恒真链出站面：saas IdP（nextjs 正典）同宿主 5101
-    printf 'SAAS_BASE_URL=http://127.0.0.1:5101\n'
     # prod 正典 6 origin（saas-kotlin/.env.production 同值；SPA 直连面）
     printf 'SAAS_CORS_ALLOWED_ORIGINS=https://%s,https://saas-vue.xiangru.uk,https://saas-react.xiangru.uk,https://saas-nextjs.xiangru.uk,https://saas-flutter.xiangru.uk,https://saas-angular.xiangru.uk\n' "$NGINX_DOMAIN"
   } > "$BASE/django.env"
@@ -134,7 +132,6 @@ if [ -f "$BASE/django.env" ]; then
   append_if_missing JWT_ISSUER 'saas-identity-platform'
   append_if_missing JWT_AUDIENCE 'saas-identity-platform-clients'
   append_if_missing JWT_TTL_SECONDS '3600'
-  append_if_missing SAAS_BASE_URL 'http://127.0.0.1:5101'
 
   # 密钥类双模 append：缺 key 追加；key 在但值为空/CHANGE_ME 也覆盖
   # （bootstrap 残留占位会让 gunicorn 启动即 RuntimeError，容器起来即坏。

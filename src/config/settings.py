@@ -88,9 +88,6 @@ if not _jwt_ttl_raw.isdigit() or int(_jwt_ttl_raw) <= 0:
     raise RuntimeError("JWT_TTL_SECONDS 必须为正整数（suite-hard-rules §1 禁止默认值兜底）")
 JWT_TTL_SECONDS = int(_jwt_ttl_raw)
 
-# 恒真链出站面：dev 密码登录代理的 saas IdP（nextjs 正典）基址（家族档案 saas.md）。
-SAAS_BASE_URL = _env("SAAS_BASE_URL")
-
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "saas_identity_platform_django.auth.BearerAuthentication",

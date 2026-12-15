@@ -1,7 +1,7 @@
 """authn 域 views —— POST /auth/login（M01.F04.I01）/ POST /auth/logout（M01.F04.I06）。
 
 公开面（AllowAny，rails/go 镜像同款）：登录/登出本身不持 token。错误由
-envelope_exception_handler 统一 {code,message} 信封（401/502/400）。
+envelope_exception_handler 统一 {code,message} 信封（400/401/403）。
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ _service = AuthService()
 
 
 class LoginView(APIView):
-    """POST /api/v1/auth/login —— 账密透传 saas IdP 换真 token（恒真链）。"""
+    """POST /api/v1/auth/login —— 本地验密 + 本地 mint JWT（rails LoginService 镜像）。"""
 
     permission_classes = [AllowAny]
     serializer_class = LoginRequestSerializer
@@ -46,5 +46,5 @@ class LogoutView(APIView):
     serializer_class = None
 
     def post(self, _request: Request) -> Response:
-        _service.logout()
+        # 家族正典：登出无服务端会话失效面，恒 204（token 缺失/无效也 204）
         return Response(status=status.HTTP_204_NO_CONTENT)
