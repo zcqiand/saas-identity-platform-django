@@ -36,6 +36,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "tenants",
+    # DB-First 生成区（scripts/scaffold-models.py 产物，禁手改；schema 漂移由
+    # tests/test_schema_parity.py 逐列对账拦截）
+    "entities",
 ]
 
 MIDDLEWARE = [

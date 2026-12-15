@@ -3,6 +3,20 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(entities): entity DB-First 链落地——全家族 12 表模型生成区（2026-12-15 身份面
+  切片批 Task 1）。
+  - `scripts/scaffold-models.py`：information_schema 反推生成器（lab-django 同构第七
+    链；uuid/varchar(max_length)/int2 全族映射，db_default 走 PG 侧默认，复合 PK
+    双列 primary_key=True，--check 幂等复跑）。真源=shared drizzle 迁移链，本仓禁
+    migrate/seed。
+  - `src/entities/` 生成区 app：12 表模型（sys_user/sys_menu/sys_role/sys_role_menu/
+    oauth_client/oauth_access_token/oauth_refresh_token/oauth_code/tenant/
+    tenant_member/tenant_application/tenant_member_role），INSTALLED_APPS 注册，
+    ruff 豁免（lab-django 生成区同款）。
+  - `tests/test_schema_parity.py`：模型↔information_schema 逐列对账防线（列集/
+    类型/可空/默认值/pk 四对账 + 家族语义锚点抽查）。
+  - 手写面 `tenants/models.py` 原样保留（Tenant/TenantMember/TenantApplication/
+    OAuthClient 继续工作，与生成区同表双注册合法）。
 - feat(infra): /health 家族探活 + FamilyCorsMiddleware + **prod 进 deploy 链**（2026-12-10
   切换器七栈同步批 saas-django 槽收口；人裁「全链进 deploy 链」）。
   - GET /health → `{"status":"ok","stack":"django","family":"saas"}`（rails
