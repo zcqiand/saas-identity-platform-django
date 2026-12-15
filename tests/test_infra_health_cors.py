@@ -11,7 +11,16 @@
 
 from __future__ import annotations
 
+from django.core.management import call_command
 from rest_framework.test import APIClient
+
+
+def test_system_checks_pass() -> None:
+    # 起服可过系统检查（T9 live 实锤：runserver 被 E026 拦死——复合键 junction
+    # 实体 managed=False 多 primary_key=True 形只映射既有表，Meta.pk 取首列，
+    # E026 是预期形态不是错误；pytest-django 本就不跑检查所以 192 测全绿仍漏。
+    # lab-django 同款静音形，settings SILENCED_SYSTEM_CHECKS=["models.E026"]）。
+    call_command("check")
 
 
 def test_health_anonymous_ok() -> None:
