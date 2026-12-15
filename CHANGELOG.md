@@ -3,7 +3,19 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
-- feat(me): me 域 4 op（2026-12-16 身份面切片批 Task 4，REQ-2026-028）——GET /api/v1/me
+- feat(tenants): tenants 子域其一 15 op（2026-12-16 身份面切片批 Task 5，REQ-2026-028）——
+  tenant_roles 5 op（M00.F03.I01-I05，分页 0 基切片 + created_at asc,id asc 排序 +
+  delete junction 手写级联 404-on-missing rails 正典）+ tenant_role_menus 3 op
+  （M00.F04.I02-I04，rails replace_grants 差量事务 + 未知 menuId 400 MENU_NOT_FOUND
+  2026-12-08 人裁②镜像）+ tenant_members 7 op（M00.F02.I01-I05/I08 + M01.F02.I01，
+  relink 复用 2026-11-05 人裁 + status rails 双写 member+sys_user + 外租户角色静默
+  忽略 rails 正典 + PATCH 只 email/mobile 5.13-①）——nextjs oracle（REQ-2026-046）
+  全镜像 + rails/nextjs 正典分流。公共 seam：authn/guard.py verify_path_tenant
+  （rails TenantGuard 镜像，mismatch → 403 FORBIDDEN）。route parity SLICE 11→26 op；
+  镜像登记 15 ID 经 tree_change 两轮 --report→--apply（免批 mirror，REQ-2026-028
+  锚），token 各一写一焚 --status 归零自查过；43 新单测（roles 19 + members 24），
+  L0-L5 全绿，suite gate exit 0。
+- feat(me): me 域 4 op（2026-12-16 身份面切片批 Task 4，REQ-2026-026/028）——GET /api/v1/me
   （M01.F01.I01 CurrentUser：roleIds 真值链 tenant_member_role ⨝ sys_role 四方对齐
   不按 tenant 过滤，email null 键省略禁空串兜底）+ GET /api/v1/me/tenants
   （M01.F03.I01 active TenantMembership 数组）+ POST /api/v1/me/tenants/{t}/switch

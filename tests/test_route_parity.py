@@ -29,6 +29,22 @@ SLICE = {
     "GET /api/v1/me/tenants": "M01.F03.I01",
     "POST /api/v1/me/tenants/{tenantId}/switch": "M01.F03.I02",
     "GET /api/v1/me/menus": "M04.F04.I08",
+    # tenants 子域其一（切片批 T5）：roles 5 / role-menus 3 / members 7
+    "GET /api/v1/tenants/{tenantId}/roles": "M00.F03.I01",
+    "POST /api/v1/tenants/{tenantId}/roles": "M00.F03.I02",
+    "GET /api/v1/tenants/{tenantId}/roles/{roleId}": "M00.F03.I03",
+    "PATCH /api/v1/tenants/{tenantId}/roles/{roleId}": "M00.F03.I04",
+    "DELETE /api/v1/tenants/{tenantId}/roles/{roleId}": "M00.F03.I05",
+    "GET /api/v1/tenants/{tenantId}/roles/{roleId}/menus": "M00.F04.I02",
+    "PUT /api/v1/tenants/{tenantId}/roles/{roleId}/menus": "M00.F04.I03",
+    "DELETE /api/v1/tenants/{tenantId}/roles/{roleId}/menus": "M00.F04.I04",
+    "GET /api/v1/tenants/{tenantId}/members": "M00.F02.I01",
+    "POST /api/v1/tenants/{tenantId}/members": "M00.F02.I02",
+    "GET /api/v1/tenants/{tenantId}/members/{userId}": "M00.F02.I03",
+    "PATCH /api/v1/tenants/{tenantId}/members/{userId}": "M00.F02.I04",
+    "DELETE /api/v1/tenants/{tenantId}/members/{userId}": "M00.F02.I05",
+    "PATCH /api/v1/tenants/{tenantId}/members/{userId}/status": "M00.F02.I08",
+    "PUT /api/v1/tenants/{tenantId}/members/{userId}/roles": "M01.F02.I01",
 }
 
 
@@ -41,10 +57,14 @@ def _walk(patterns: list, prefix: str = ""):
 
 
 def _normalize(route: str) -> str:
-    normalized = ("/" + route).replace("<uuid:tenant_id>", "{id}")
-    # me switch 的 path 参数换名 me_tenant_id 避让 admin 的 tenant_id→{id} 规则
-    # （两处替换都是 URL 段级，互不重叠）
+    normalized = "/" + route
+    if "/admin/tenants" in normalized:
+        normalized = normalized.replace("<uuid:tenant_id>", "{id}")
+    else:
+        normalized = normalized.replace("<uuid:tenant_id>", "{tenantId}")
     normalized = normalized.replace("<uuid:me_tenant_id>", "{tenantId}")
+    normalized = normalized.replace("<uuid:role_id>", "{roleId}")
+    normalized = normalized.replace("<uuid:user_id>", "{userId}")
     return normalized.rstrip("/")
 
 

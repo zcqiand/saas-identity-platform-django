@@ -1,20 +1,18 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "e41d15ad41e078f1",
-  "summary": "REQ-2026-028 身份面切片批 T4（补第二轮）：me 域 M04.F04.I08 镜像自 shared BASE 登记 I 级（nextjs oracle 全镜像随切片开发中）",
+  "base_sha": "63264b7df2507577",
+  "summary": "REQ-2026-028 身份面切片批 T5 第 2/2 轮：M01.F02 F 级规划→开发中 + 插入 M01.F02 小节（I01 分配角色，本仓挑子集规则六）",
   "mirror": true,
   "changes": [
     {
-      "id": "M04.F04.I08",
-      "action": "新增",
-      "name": "当前用户有效菜单",
-      "delivery": "前端+后端",
-      "reason": "REQ-2026-028：me 域切片（T4）落地 GET /me/menus（授权集 ∪ 祖先闭包建树，按 active app 分组，节点字段 title 非 name，根 parent 全零哨兵归一 null）。镜像自 shared BASE M04.F04.I08（已上线，me.tsp:26），消费仓挑子集（规则六）。"
+      "id": "M01.F02",
+      "action": "变更",
+      "reason": "REQ-2026-028：T5 落地 tenant_members 域 PUT /tenants/{t}/members/{userId}/roles（M01.F02.I01）"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
-  "applied_at": "2026-12-16T02:16:01+0800"
+  "applied_at": "2026-12-16T03:09:53+0800"
 }

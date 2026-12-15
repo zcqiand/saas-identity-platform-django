@@ -21,4 +21,9 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include("oauth.urls")),
     # me 4 op（M01.F01.I01 / M01.F03.I01/I02 / M04.F04.I08）—— me 域（nextjs oracle 全镜像）
     path("api/v1/", include("me.urls")),
+    # tenant-roles 5 op + role-menus 3 op + tenant-members 7 op（切片批 T5，
+    # CT tenant-* 七文件域簇；rails/nextjs 正典镜像）
+    path("api/v1/", include("tenant_roles.urls")),
+    path("api/v1/", include("tenant_role_menus.urls")),
+    path("api/v1/", include("tenant_members.urls")),
 ]

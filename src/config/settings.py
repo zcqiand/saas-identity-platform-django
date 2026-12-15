@@ -42,6 +42,9 @@ INSTALLED_APPS = [
     "authn",
     "oauth",
     "me",
+    "tenant_roles",
+    "tenant_role_menus",
+    "tenant_members",
 ]
 
 MIDDLEWARE = [
