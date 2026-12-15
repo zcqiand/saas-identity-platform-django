@@ -20,7 +20,6 @@ tenant-roles-write.test.ts / tenant-role-menus-write.test.ts 三文件黑盒仲�
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 import pytest
 from rest_framework.test import APIClient
@@ -60,7 +59,7 @@ def _bearer_client() -> APIClient:
     api = APIClient()
     resp = api.post("/api/v1/auth/login", SEED_USER, format="json")
     assert resp.status_code == 200, resp.content
-    body: dict[str, Any] = resp.json()
+    body: dict[str, object] = resp.json()
     api.credentials(HTTP_AUTHORIZATION=f"Bearer {body['accessToken']}")
     return api
 
@@ -343,3 +342,32 @@ def test_role_menus_clear_204_idempotent() -> None:
     second = api.delete(ADMIN_MENUS_URL)
     assert second.status_code < 500  # 幂等（清空再删不炸）
     assert api.get(ADMIN_MENUS_URL).json()["menuIds"] == []
+
+
+@pytest.mark.django_db
+@pytest.mark.fn("M00.F03.I02")
+def test_role_create_non_dict_body_400() -> None:
+    """fix round 1 I-1：非 dict JSON body（数组）→ 400 信封非 500。"""
+    resp = _bearer_client().post(ROLES_URL, [1, 2], format="json")
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["code"] == "BAD_REQUEST"
+    assert "message" in body
+
+
+@pytest.mark.django_db
+@pytest.mark.fn("M00.F03.I04")
+def test_role_patch_non_dict_body_400() -> None:
+    """fix round 1 I-1：非 dict JSON body（字符串）→ 400 信封非 500。"""
+    resp = _bearer_client().patch(f"{ROLES_URL}/{ROLE_ACME_ADMIN}", "not-a-dict", format="json")
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["code"] == "BAD_REQUEST"
+
+
+@pytest.mark.django_db
+@pytest.mark.fn("M00.F04.I04")
+def test_role_menus_delete_dead_role_204() -> None:
+    """fix round 1 M-1：DELETE 幂等正典（nextjs/rails 双无条件 204）——死角色也 204。"""
+    resp = _bearer_client().delete(f"{ROLES_URL}/{DEAD_ROLE}/menus")
+    assert resp.status_code == 204, resp.content

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from django.db import transaction
 from django.utils import timezone
@@ -78,7 +78,7 @@ def _locate(tenant_id: uuid.UUID, user_id: uuid.UUID) -> TenantMember:
     return member
 
 
-def _validate_member_body(body: Any) -> tuple[str, str, str | None]:
+def _validate_member_body(body: dict[str, object] | None) -> tuple[str, str, str | None]:
     """zod CreateUserBody mirror: username 1..64, email basic shape, password 8..256."""
     if not isinstance(body, dict):
         raise BadRequestError("Invalid body")
@@ -131,7 +131,9 @@ class TenantMembersService:
             "total": total,
         }
 
-    def create_user(self, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, object], int]:
+    def create_user(
+        self, tenant_id: uuid.UUID, body: dict[str, object] | None
+    ) -> tuple[dict[str, object], int]:
         """relink semantics (2026-11-05 ruling): username OR email match existing
         sys_user -> reuse; in-tenant duplicate -> 409 ALREADY_MEMBER; split match
         -> 409 USER_CONFLICT; new user path: password required, plain: prefix."""
@@ -191,7 +193,9 @@ class TenantMembersService:
             raise NotFoundError("User not found")
         return _user_row(user, tenant_id, member)
 
-    def patch_user(self, tenant_id: uuid.UUID, user_id: uuid.UUID, body: Any) -> dict[str, object]:
+    def patch_user(
+        self, tenant_id: uuid.UUID, user_id: uuid.UUID, body: dict[str, object] | None
+    ) -> dict[str, object]:
         """PATCH applies email/mobile only (5.13-1: status key stripped, no write)."""
         from entities import models as entities
 
@@ -220,7 +224,7 @@ class TenantMembersService:
         return _user_row(user, tenant_id, member)
 
     def change_status(
-        self, tenant_id: uuid.UUID, user_id: uuid.UUID, body: Any
+        self, tenant_id: uuid.UUID, user_id: uuid.UUID, body: dict[str, object] | None
     ) -> dict[str, object]:
         """status endpoint (M00.F02.I08): rails 双写 tenant_member.status and
         sys_user.status (family ruling); unknown status -> 400; miss -> 404."""
@@ -244,7 +248,7 @@ class TenantMembersService:
         return _user_row(user, tenant_id, member)
 
     def assign_roles(
-        self, tenant_id: uuid.UUID, user_id: uuid.UUID, body: Any
+        self, tenant_id: uuid.UUID, user_id: uuid.UUID, body: dict[str, object] | None
     ) -> dict[str, object]:
         """PUT member roles (M01.F02.I01): rails canonical — foreign role ids
         (other tenants) silently ignored; junction delta replace in transaction."""

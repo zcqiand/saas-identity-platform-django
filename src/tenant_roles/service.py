@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from django.db import transaction
 from django.utils import timezone
@@ -36,7 +36,7 @@ def _iso_ms(value: datetime) -> str:
     return utc.strftime("%Y-%m-%dT%H:%M:%S.") + f"{utc.microsecond // 1000:03d}Z"
 
 
-def _str_field(body: dict[str, Any], key: str) -> object:
+def _str_field(body: dict[str, object], key: str) -> object:
     value = body.get(key)
     if not isinstance(value, str) or not (1 <= len(value) <= 64):
         raise BadRequestError(f"Invalid body: {key} required (1..64)")
@@ -85,19 +85,22 @@ class TenantRolesService:
             "total": total,
         }
 
-    def create_role(self, tenant_id: uuid.UUID, body: Any) -> dict[str, object]:
+    def create_role(
+        self, tenant_id: uuid.UUID, body: dict[str, object] | None
+    ) -> dict[str, object]:
         from entities import models as entities
 
+        if not isinstance(body, dict):
+            raise BadRequestError("Invalid body: JSON object required")
         for key in _ROLE_REQUIRED:
             _str_field(body, key)
+        raw_description = body.get("description")
         role = entities.SysRole.objects.create(
             tenant_id=tenant_id,
             client_id=str(body["clientId"]),
             role_code=str(body["roleCode"]),
             role_name=str(body["roleName"]),
-            description=body.get("description")
-            if isinstance(body.get("description"), str)
-            else None,
+            description=raw_description if isinstance(raw_description, str) else None,
         )
         role.refresh_from_db()  # db_default（id/created_at/updated_at）PG 侧回读
         return _role_row(role)
@@ -105,7 +108,11 @@ class TenantRolesService:
     def get_role(self, tenant_id: uuid.UUID, role_id: uuid.UUID) -> dict[str, object]:
         return _role_row(_locate(tenant_id, role_id))
 
-    def patch_role(self, tenant_id: uuid.UUID, role_id: uuid.UUID, body: Any) -> dict[str, object]:
+    def patch_role(
+        self, tenant_id: uuid.UUID, role_id: uuid.UUID, body: dict[str, object] | None
+    ) -> dict[str, object]:
+        if not isinstance(body, dict):
+            raise BadRequestError("Invalid body: JSON object required")
         role = _locate(tenant_id, role_id)
         patch: dict[str, object] = {}
         if "roleName" in body:

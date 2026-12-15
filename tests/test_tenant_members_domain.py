@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 import pytest
 from rest_framework.test import APIClient
@@ -42,12 +41,12 @@ def _bearer_client() -> APIClient:
     api = APIClient()
     resp = api.post("/api/v1/auth/login", SEED_USER, format="json")
     assert resp.status_code == 200, resp.content
-    body: dict[str, Any] = resp.json()
+    body: dict[str, object] = resp.json()
     api.credentials(HTTP_AUTHORIZATION=f"Bearer {body['accessToken']}")
     return api
 
 
-def _create_member(api: APIClient) -> dict[str, Any]:
+def _create_member(api: APIClient) -> dict[str, object]:
     """自建成员行（事务回滚保护，无库外残留）。"""
     name = f"ct-m-{uuid.uuid4().hex[:10]}"
     resp = api.post(

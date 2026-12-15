@@ -37,10 +37,11 @@ class TenantRoleMenusView(APIView):
     def put(self, request: Request, tenant_id: uuid.UUID, role_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        return Response(_service.put_grant(tenant_id, role_id, request.data))
+        body: dict[str, object] | None = request.data if isinstance(request.data, dict) else None
+        return Response(_service.put_grant(tenant_id, role_id, body))
 
     def delete(self, request: Request, tenant_id: uuid.UUID, role_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        _service.delete_grant(tenant_id, role_id)
+        _service.delete_grant(role_id)
         return Response(status=204)

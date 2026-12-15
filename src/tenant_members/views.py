@@ -49,7 +49,8 @@ class TenantMembersView(APIView):
     def post(self, request: Request, tenant_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        payload, status_code = _service.create_user(tenant_id, request.data)
+        body: dict[str, object] | None = request.data if isinstance(request.data, dict) else None
+        payload, status_code = _service.create_user(tenant_id, body)
         return Response(payload, status=status_code)
 
 
@@ -66,7 +67,8 @@ class TenantMemberDetailView(APIView):
     def patch(self, request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        return Response(_service.patch_user(tenant_id, user_id, request.data))
+        body: dict[str, object] | None = request.data if isinstance(request.data, dict) else None
+        return Response(_service.patch_user(tenant_id, user_id, body))
 
     def delete(self, request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -> Response:
         principal = _principal(request)
@@ -83,7 +85,8 @@ class TenantMemberStatusView(APIView):
     def patch(self, request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        return Response(_service.change_status(tenant_id, user_id, request.data))
+        body: dict[str, object] | None = request.data if isinstance(request.data, dict) else None
+        return Response(_service.change_status(tenant_id, user_id, body))
 
 
 class TenantMemberRolesView(APIView):
@@ -94,4 +97,5 @@ class TenantMemberRolesView(APIView):
     def put(self, request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        return Response(_service.assign_roles(tenant_id, user_id, request.data))
+        body: dict[str, object] | None = request.data if isinstance(request.data, dict) else None
+        return Response(_service.assign_roles(tenant_id, user_id, body))

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from django.db import transaction
 from django.utils import timezone
@@ -47,12 +47,13 @@ def _ensure_role(tenant_id: uuid.UUID, role_id: uuid.UUID) -> SysRole:
     return role
 
 
-def _parse_menu_ids(body: Any) -> list[uuid.UUID]:
+def _parse_menu_ids(body: dict[str, object] | None) -> list[uuid.UUID]:
     """zod {menuIds: uuid[]} mirror; non-list / non-UUID items -> 400."""
-    if not isinstance(body, dict) or not isinstance(body.get("menuIds"), list):
+    raw = body.get("menuIds") if isinstance(body, dict) else None
+    if not isinstance(raw, list):
         raise BadRequestError("Invalid body: menuIds must be a list")
     parsed: list[uuid.UUID] = []
-    for item in body["menuIds"]:
+    for item in raw:
         if not isinstance(item, str):
             raise BadRequestError("Invalid body: menuIds must be UUID strings")
         try:
@@ -82,7 +83,9 @@ class TenantRoleMenusService:
             "updatedAt": _iso_ms(role.updated_at),
         }
 
-    def put_grant(self, tenant_id: uuid.UUID, role_id: uuid.UUID, body: Any) -> dict[str, object]:
+    def put_grant(
+        self, tenant_id: uuid.UUID, role_id: uuid.UUID, body: dict[str, object] | None
+    ) -> dict[str, object]:
         from entities import models as entities
 
         menu_ids = _parse_menu_ids(body)
@@ -111,9 +114,10 @@ class TenantRoleMenusService:
             "updatedAt": _iso_ms(role.updated_at),
         }
 
-    def delete_grant(self, tenant_id: uuid.UUID, role_id: uuid.UUID) -> None:
+    def delete_grant(self, role_id: uuid.UUID) -> None:
         from entities import models as entities
 
-        _ensure_role(tenant_id, role_id)
+        # M-1 fix round 1: idempotent canonical (nextjs/rails unconditional 204) --
+        # no role pre-check; dead role ids clear nothing and still 204.
         entities.SysRoleMenu.objects.filter(role_id=role_id).delete()
         return None
