@@ -3,6 +3,25 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- ci(contract-baseline): deploy 双闸之二接线（2026-12-16 身份面切片批 Task 10，
+  REQ-2026-046）——ci.yml 新增 contract-baseline job（saas-identity-platform-laravel
+  adc9bdc 正典换参：self=django :5113 `manage.py runserver --noreload` + 环境键照
+  正典全集 DATABASE_URL/JWT 四件/CONTRACT_CLEANUP_PG_URL/SAAS_CORS_ALLOWED_ORIGINS/
+  TRACE_MAP，另注 settings fail-fast 三键 DJANGO_SECRET_KEY/DJANGO_DEBUG/
+  DJANGO_ALLOWED_HOSTS——CI 起服不走 conftest env_bootstrap 夹具，缺键 settings
+  装载即 throw）+ sibling clone shared/nextjs/contract-test + shared migrate/seed
+  真化基座 + 真 nextjs :5101 oracle 双起服 + CT 全量 `CONTRACT_TARGETS=nextjs,django`；
+  deploy.needs 改 `[test, contract-baseline]` 双闸（deploy 仍仅 tag push 触发）。
+- fix(infra): runserver/migrate 系统检查静音 models.E026（2026-12-16 身份面切片批
+  Task 9，REQ-2026-028）——T1 DB-First 生成区 junction 实体（SysRoleMenu/
+  TenantMemberRole）复合 PK 双 `primary_key=True` bare 形触发 E026，`manage.py
+  runserver/migrate` 起服被系统检查拦（pytest-django `call_command` 建库不跑系统
+  检查——检查面结构性盲区，192 测全绿仍漏）。
+  `SILENCED_SYSTEM_CHECKS=["models.E026"]` + 新测 `test_system_checks_pass`
+  （红→绿，193 全绿）；lab-django settings 同名段一字不差镜像（家族既定裁定非新
+  裁量）。CT 双靶 live 收官 `CONTRACT_TARGETS=nextjs,django` 214/214 0 failed
+  （runserver 须 env 全集：CI 契约比对 job 起服需显式灌 fail-fast 键，含
+  SAAS_CORS_ALLOWED_ORIGINS——settings/FamilyCorsMiddleware 装载即 throw）。
 - feat(tenants): admin-tenants 写面收链 2 op（2026-12-16 身份面切片批 Task 8，
   REQ-2026-028）——PATCH/DELETE /api/v1/admin/tenants/{id}（M00.F01.I04/I05，
   nextjs oracle [id]/route.ts 全镜像：name min2/max128、tenantKey min2/max64、
