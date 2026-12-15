@@ -66,7 +66,8 @@ def test_get_client_public_unknown_404() -> None:
     assert resp.status_code == 404
     body = resp.json()
     assert body["code"] == "NOT_FOUND"
-    assert "message" in body
+    # oracle 引号形状（review round 1 Minor #5）：App '<id>' not found
+    assert body["message"] == "App 'no-such-app-x' not found"
 
 
 @pytest.mark.django_db

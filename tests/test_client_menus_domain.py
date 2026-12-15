@@ -105,6 +105,31 @@ def test_menus_client_addressable_by_uuid_id() -> None:
     assert isinstance(resp.json(), list)
 
 
+@pytest.mark.django_db
+@pytest.mark.fn("M04.F04.I01")
+def test_menus_client_addressable_by_32hex_code() -> None:
+    """oracle resolveClientRow UUID_RE 是 8-4-4-4-12 连字符正则（review round 1
+    Minor #3）：非规范形态（32 位无连字符 hex）一律走 client_id 列——uuid.UUID
+    会误吞 32 hex，须按正则分派。"""
+    api = _bearer_client()
+    code = uuid.uuid4().hex  # 32 位无连字符 hex：uuid.UUID 可解析、正则不匹配
+    created = api.post(
+        "/api/v1/admin/clients",
+        {
+            "clientId": code,
+            "clientName": f"contract-test {code}",
+            "clientSecret": "ct-secret",
+            "grantTypes": "authorization_code",
+            "redirectUris": "http://localhost:5201/callback",
+        },
+        format="json",
+    )
+    assert created.status_code in (200, 201), created.content
+    resp = api.get(f"/api/v1/clients/{code}/menus")
+    assert resp.status_code == 200, resp.content
+    assert isinstance(resp.json(), list)
+
+
 # ---------- M04.F04.I02 POST /clients/{c}/menus ----------
 
 
@@ -257,6 +282,34 @@ def test_reorder_200_sets_sort_order_by_index() -> None:
     assert orders[a["id"]] == 1
     _cleanup_menu(api, a["id"])
     _cleanup_menu(api, b["id"])
+
+
+@pytest.mark.django_db
+@pytest.mark.fn("M04.F04.I04")
+def test_menu_patch_status_invalid_int_400() -> None:
+    """oracle status zod union 只收 0|1|active|disabled（review round 1 Minor #2）：
+    越界 int 透传非法 → 400。"""
+    api = _bearer_client()
+    menu = _create_menu(api)
+    resp = api.patch(f"{MENUS_URL}/{menu['id']}", {"status": 7}, format="json")
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "BAD_REQUEST"
+    _cleanup_menu(api, menu["id"])
+
+
+@pytest.mark.django_db
+@pytest.mark.fn("M04.F04.I06")
+def test_reorder_status_text_alias() -> None:
+    """oracle reorder route statusFromSmallint：items[*].status 出 active/disabled 别名
+    （与 parent 同族，review round 1 Important #1）。"""
+    api = _bearer_client()
+    a = _create_menu(api)
+    resp = api.put(f"{MENUS_URL}/{a['id']}/reorder", {"orderedMenuIds": [a["id"]]}, format="json")
+    assert resp.status_code == 200, resp.content
+    items = resp.json()
+    assert isinstance(items, list) and items
+    assert all(row["status"] in ("active", "disabled") for row in items)
+    _cleanup_menu(api, a["id"])
 
 
 @pytest.mark.django_db

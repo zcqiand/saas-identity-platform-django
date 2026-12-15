@@ -29,7 +29,7 @@ class ClientPublicView(APIView):
 
         row = entities.OauthClient.objects.filter(client_id=client_id, status=1).first()
         if row is None:
-            raise NotFoundError(f"App {client_id} not found")
+            raise NotFoundError(f"App '{client_id}' not found")
         return Response(
             {
                 "clientId": row.client_id,

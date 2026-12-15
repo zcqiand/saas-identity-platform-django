@@ -22,6 +22,7 @@ mirrors the nextjs oracle (REQ-2026-046):
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -32,6 +33,10 @@ if TYPE_CHECKING:
     from entities.models import OauthClient, SysMenu
 
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
+# oracle client-resolver.ts UUID_RE verbatim (case-insensitive hyphenated form)
+_UUID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE
+)
 _TYPE_TO_SMALLINT = {"directory": 1, "menu": 2, "button": 3}
 _STATUS_ALIASES = {"active": 1, "disabled": 0}
 
@@ -42,16 +47,15 @@ def _iso_ms(value: datetime) -> str:
 
 
 def _resolve_client(client_id: str) -> OauthClient:
-    """oracle resolveClientRow mirror: path param may be oauth_client.id UUID
-    or client_id code string; returns the row (client_id column value is what
-    sys_menu.client_id stores). Miss -> 404 App not found."""
+    """oracle resolveClientRow mirror (client-resolver.ts): path param may be
+    oauth_client.id UUID or client_id code string; dispatch by the oracle's
+    8-4-4-4-12 hyphenated UUID_RE, NOT uuid.UUID (which would swallow bare
+    32-hex codes). sys_menu.client_id stores the code-form value. Miss -> 404."""
     from entities import models as entities
 
-    lookup: uuid.UUID | str = client_id
-    try:
-        lookup = uuid.UUID(client_id)
-        row = entities.OauthClient.objects.filter(id=lookup).first()
-    except ValueError:
+    if _UUID_RE.match(client_id):
+        row = entities.OauthClient.objects.filter(id=uuid.UUID(client_id)).first()
+    else:
         row = entities.OauthClient.objects.filter(client_id=client_id).first()
     if row is None:
         raise NotFoundError("App not found")
@@ -107,10 +111,11 @@ def _type_from_smallint(value: int) -> str:
 
 
 def _status_to_smallint(value: object) -> int | None:
-    """number passthrough; active/disabled alias; else None -> caller 400."""
+    """oracle zod union mirror: 0|1|active|disabled only; else None -> caller 400
+    (arbitrary-int passthrough retired, review round 1 Minor #2)."""
     if isinstance(value, bool):
         return None
-    if isinstance(value, int):
+    if isinstance(value, int) and value in (0, 1):
         return value
     if isinstance(value, str) and value in _STATUS_ALIASES:
         return _STATUS_ALIASES[value]
@@ -135,13 +140,13 @@ def _optional_int(body: dict[str, object], key: str) -> int | None:
     return value
 
 
-def _menu_list_items(client: OauthClient) -> list[dict[str, object]]:
+def _menu_list_items(client: OauthClient, *, status_text: bool = False) -> list[dict[str, object]]:
     from entities import models as entities
 
     queryset = entities.SysMenu.objects.filter(client_id=client.client_id).order_by(
         "sort_order", "title"
     )
-    return [_menu_row(row) for row in queryset]
+    return [_menu_row(row, status_text=status_text) for row in queryset]
 
 
 class ClientMenusService:
@@ -262,7 +267,7 @@ class ClientMenusService:
             ordered.append(item)
         for index, target_id in enumerate(ordered):
             entities.SysMenu.objects.filter(id=target_id).update(sort_order=index)
-        return _menu_list_items(client)
+        return _menu_list_items(client, status_text=True)
 
     def delete_menu(self, menu_id: uuid.UUID) -> None:
         _locate(menu_id).delete()
