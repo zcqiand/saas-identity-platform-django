@@ -41,6 +41,13 @@ class AccessDeniedError(ApiError):
     code = "FORBIDDEN"
 
 
+class ConflictError(ApiError):
+    """唯一约束冲突 → 409 CONFLICT（tenants create / admin clients create 同族信封）。"""
+
+    status_code = 409
+    code = "CONFLICT"
+
+
 class NotFoundError(ApiError):
     """资源缺失 → 404 NOT_FOUND（nextjs oracle {code: NOT_FOUND} 信封镜像；
     me 域消费：/me 用户不存在、switch 非成员/不存在 tenant）。"""

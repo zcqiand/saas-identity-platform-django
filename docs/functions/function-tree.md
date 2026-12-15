@@ -106,6 +106,7 @@
 | M01.F02 | 角色成员 | 给 member 分配角色（切片批 T5：PUT member roles） | 开发中 |
 | M01.F03 | 租户成员 | 当前用户的跨租户成员关系 + 切换 | 规划 |
 | M01.F04 | SSO 登录 | 密码登录 + 失败锁定 + OIDC + 登出 | 规划 |
+| M01.F05 | 平台用户管理 | 平台级用户视图 platform_admin（切片批 T6：admin users-search） | 开发中 |
 
 ### M01.F01 用户维护
 
@@ -141,14 +142,42 @@
 | M01.F04.I01 | 密码登录 | 接口 | 前端+后端 | `/auth/login` 账密+clientId 透传 saas IdP 换真 token（恒真链；`sessions.tsp:55-59`） | 开发中 |
 | M01.F04.I06 | 登出（本地清理 + 全局 SSO） | 接口 | 前端+后端 | `/auth/logout` 本地会话清理（`sessions.tsp:63`） | 开发中 |
 
+### M01.F05 平台用户管理
+
+> admin_users 域 1 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T6 登记 I01；平台级 sys_user 维度，与 M00.F02 tenant-scoped 成员不同维度）。
+
+| 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
+|---|---|---|---|---|---|
+| M01.F05.I01 | 用户列表（平台级） | 查询 | 前端+后端 | 查询全平台 sys_user：username/email contains 模糊搜索，Page 信封（page 0 起；`admin-users.tsp`） | 开发中 |
+
 ## M04 应用管理
 
 | 功能 ID | 功能名称 | 说明 | 状态 |
 |---|---|---|---|
-| M04.F01 | 应用维护 | 应用 CRUD + 公共元数据 | 规划 |
-| M04.F02 | 应用启用/停用 | `status` 字段切换 | 规划 |
+| M04.F01 | 应用维护 | 应用 CRUD + 公共元数据（切片批 T6：admin-clients 6 op） | 开发中 |
+| M04.F02 | 应用启用/停用 | `status` 字段切换（切片批 T6：setClientStatus） | 开发中 |
 | M04.F03 | 身份认证 | OAuth authorize + token + refresh | 规划 |
 | M04.F04 | 菜单管理 | 菜单 CRUD + 结构 + 当前用户菜单 | 规划 |
+
+### M04.F01 应用维护
+
+> admin_clients 域 5 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T6 登记 I01-I05；I06 公共元数据属 apps-public 面，随切片批 T7）。
+
+| 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
+|---|---|---|---|---|---|
+| M04.F01.I01 | OAuth 应用列表 | 接口 | 前端+后端 | 【平台】平台 admin 列出全部 OAuth 应用（分页+过滤；`admin-clients.tsp:8`） | 开发中 |
+| M04.F01.I02 | 创建 OAuth 应用 | 接口 | 前端+后端 | 【平台】注册新 OAuth client（含 redirect_uri 白名单与密钥生成；`admin-clients.tsp:12`） | 开发中 |
+| M04.F01.I03 | OAuth 应用详情 | 接口 | 前端+后端 | 【平台】查看应用完整配置（密钥仅回指纹，不返明文；`admin-clients.tsp:16`） | 开发中 |
+| M04.F01.I04 | 更新 OAuth 应用 | 接口 | 前端+后端 | 【平台】修改名称/redirect_uri 白名单/允许的 scope 等（`admin-clients.tsp:21`） | 开发中 |
+| M04.F01.I05 | 删除 OAuth 应用 | 接口 | 前端+后端 | 【平台】移除应用并吊销该 client 名下所有 access/refresh token（`admin-clients.tsp:26`） | 开发中 |
+
+### M04.F02 应用启用/停用
+
+> admin_clients 域 setClientStatus 1 op 镜像自 shared BASE（REQ-2026-028 身份面切片批 T6 登记 I01）。
+
+| 子项 ID | 名称 | 类型 | 交付 | 说明 | 状态 |
+|---|---|---|---|---|---|
+| M04.F02.I01 | 启用/停用应用 | 接口 | 前端+后端 | 【平台】切换 status 字段；禁用后该 client 的所有 OAuth/token 端点立即拒绝（`admin-clients.tsp:32`） | 开发中 |
 
 ### M04.F03 身份认证
 

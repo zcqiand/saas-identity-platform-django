@@ -45,6 +45,9 @@ INSTALLED_APPS = [
     "tenant_roles",
     "tenant_role_menus",
     "tenant_members",
+    # 切片批 T6：admin 面（admin-clients 维护 + admin users-search）
+    "admin_clients",
+    "admin_users",
 ]
 
 MIDDLEWARE = [

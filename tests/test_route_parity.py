@@ -65,6 +65,8 @@ def _normalize(route: str) -> str:
     normalized = normalized.replace("<uuid:me_tenant_id>", "{tenantId}")
     normalized = normalized.replace("<uuid:role_id>", "{roleId}")
     normalized = normalized.replace("<uuid:user_id>", "{userId}")
+    # admin_clients 寻址=client_id 业务字符串列（非 UUID），str converter
+    normalized = normalized.replace("<str:client_id>", "{clientId}")
     return normalized.rstrip("/")
 
 

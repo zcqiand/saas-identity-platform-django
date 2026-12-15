@@ -26,4 +26,9 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include("tenant_roles.urls")),
     path("api/v1/", include("tenant_role_menus.urls")),
     path("api/v1/", include("tenant_members.urls")),
+    # admin_clients 6 op（M04.F01.I01-I05 / M04.F02.I01）+ admin_users 1 op
+    # （M01.F05.I01）—— admin 面（切片批 T6，CT admin-clients-write/
+    # admin-users-search 域簇；nextjs oracle 正典镜像）
+    path("api/v1/", include("admin_clients.urls")),
+    path("api/v1/", include("admin_users.urls")),
 ]

@@ -3,6 +3,18 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(admin): admin 面 7 op（2026-12-16 身份面切片批 Task 6，REQ-2026-028）——
+  admin_clients 6 op（M04.F01.I01-I05 list/create/detail/patch/delete + M04.F02.I01
+  setStatus，nextjs oracle 全镜像：寻址=client_id 业务字符串列非 UUID、status 出参
+  形状分叉正典 detail/patch 字符串 vs list/create/setStatus 数字、create 应用层默认
+  3600/86400 + 密钥不回明文 + clientId DB 层唯一 409 CONFLICT、空 patch 原样返回
+  only-updatedAt 短路）+ admin_users 1 op（M01.F05.I01 全平台 sys_user username/email
+  icontains 模糊搜索，status SysUser 四值映射 2=invited/0=disabled/其余 active，
+  不回 password）——错误信封族新增 ConflictError(409)；route parity SLICE 不扩
+  （Task 8 收口），api_manifest.json 自 shared openapi 重生成（补 AdminUsers_listSysUsers
+  等漂移）；镜像登记 M04/M01.F05 7 ID 经 tree_change 三轮 --report→--apply（免批
+  mirror，REQ-2026-028 锚），token 各一写一焚 --status 归零自查过；24 新单测
+  （clients 18 + users 6），L0-L5 全绿，suite gate exit 0。
 - feat(tenants): tenants 子域其一 15 op（2026-12-16 身份面切片批 Task 5，REQ-2026-028）——
   tenant_roles 5 op（M00.F03.I01-I05，分页 0 基切片 + created_at asc,id asc 排序 +
   delete junction 手写级联 404-on-missing rails 正典）+ tenant_role_menus 3 op

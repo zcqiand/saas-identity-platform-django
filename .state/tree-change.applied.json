@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "63264b7df2507577",
-  "summary": "REQ-2026-028 身份面切片批 T5 第 2/2 轮：M01.F02 F 级规划→开发中 + 插入 M01.F02 小节（I01 分配角色，本仓挑子集规则六）",
+  "base_sha": "a06e15cf9229f5bd",
+  "summary": "REQ-2026-028 身份面切片批 T6 第 3/3 轮：插入 M01.F05 小节（I01 用户列表（平台级）），admin_users 域镜像登记（F 级行已于第 2 轮落地）",
   "mirror": true,
   "changes": [
     {
-      "id": "M01.F02",
-      "action": "变更",
-      "reason": "REQ-2026-028：T5 落地 tenant_members 域 PUT /tenants/{t}/members/{userId}/roles（M01.F02.I01）"
+      "id": "M01.F05.I01",
+      "action": "新增",
+      "reason": "REQ-2026-028 身份面切片批 T6 登记（镜像自 shared BASE，REQ-2026-038 人裁新增的 M01.F05 维度）"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
-  "applied_at": "2026-12-16T03:09:53+0800"
+  "applied_at": "2026-12-16T03:50:25+0800"
 }

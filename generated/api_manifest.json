@@ -110,6 +110,15 @@
       "requiredFields": []
     },
     {
+      "operationId": "AdminUsers_listSysUsers",
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "tag": "admin-users",
+      "requestSchema": null,
+      "responseSchema": null,
+      "requiredFields": []
+    },
+    {
       "operationId": "Sessions_login",
       "method": "POST",
       "path": "/api/v1/auth/login",
@@ -255,6 +264,7 @@
         "clientId",
         "redirectUri",
         "responseType",
+        "scope",
         "state"
       ]
     },
@@ -338,7 +348,6 @@
       "requestSchema": "CreateSysUserRequest",
       "responseSchema": "TenantMemberUserView",
       "requiredFields": [
-        "password",
         "username"
       ]
     },
@@ -358,15 +367,6 @@
       "tag": "tenant-members",
       "requestSchema": null,
       "responseSchema": "TenantMemberUserView",
-      "requiredFields": []
-    },
-    {
-      "operationId": "TenantMembers_inviteTenantUser",
-      "method": "POST",
-      "path": "/api/v1/tenants/{tenantId}/members/invitations",
-      "tag": "tenant-members",
-      "requestSchema": null,
-      "responseSchema": "TenantMemberView",
       "requiredFields": []
     },
     {
