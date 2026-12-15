@@ -28,7 +28,7 @@ class ClientMenusView(APIView):
 
     serializer_class = None
 
-    def get(self, request: Request, client_id: str) -> Response:
+    def get(self, _request: Request, client_id: str) -> Response:
         return Response(_service.list_menus(client_id))
 
     def post(self, request: Request, client_id: str) -> Response:
@@ -40,13 +40,30 @@ class ClientMenuDetailView(APIView):
 
     serializer_class = None
 
-    def get(self, request: Request, client_id: str, menu_id: uuid.UUID) -> Response:
+    # Django URL kwargs are name-bound to the route converter, so the unused
+    # client_id cannot be renamed; ARG002 waived with reason (T7).
+    def get(
+        self,
+        _request: Request,
+        client_id: str,  # noqa: ARG002 -- URL kwarg name-bound, menu addressed by menuId
+        menu_id: uuid.UUID,
+    ) -> Response:
         return Response(_service.get_menu(menu_id))
 
-    def patch(self, request: Request, client_id: str, menu_id: uuid.UUID) -> Response:
+    def patch(
+        self,
+        request: Request,
+        client_id: str,  # noqa: ARG002 -- URL kwarg name-bound, menu addressed by menuId
+        menu_id: uuid.UUID,
+    ) -> Response:
         return Response(_service.update_menu(menu_id, _body(request)))
 
-    def delete(self, request: Request, client_id: str, menu_id: uuid.UUID) -> Response:
+    def delete(
+        self,
+        _request: Request,
+        client_id: str,  # noqa: ARG002 -- URL kwarg name-bound, menu addressed by menuId
+        menu_id: uuid.UUID,
+    ) -> Response:
         _service.delete_menu(menu_id)
         return Response(status=204)
 
@@ -56,7 +73,12 @@ class ClientMenuParentView(APIView):
 
     serializer_class = None
 
-    def patch(self, request: Request, client_id: str, menu_id: uuid.UUID) -> Response:
+    def patch(
+        self,
+        request: Request,
+        client_id: str,  # noqa: ARG002 -- URL kwarg name-bound, menu addressed by menuId
+        menu_id: uuid.UUID,
+    ) -> Response:
         return Response(_service.move_menu(menu_id, _body(request)))
 
 

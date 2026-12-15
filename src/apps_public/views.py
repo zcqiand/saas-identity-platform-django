@@ -21,10 +21,10 @@ class ClientPublicView(APIView):
     """GET /api/v1/clients/{clientId}."""
 
     serializer_class = None
-    authentication_classes: list = []
+    authentication_classes = []
     permission_classes = [AllowAny]
 
-    def get(self, request: Request, client_id: str) -> Response:
+    def get(self, _request: Request, client_id: str) -> Response:
         from entities import models as entities
 
         row = entities.OauthClient.objects.filter(client_id=client_id, status=1).first()

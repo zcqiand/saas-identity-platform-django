@@ -3,6 +3,24 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(domains): tenants 子域其二 + clients/apps 面 12 op（2026-12-16 身份面切片批 Task 7，
+  REQ-2026-028）——tenant_applications 4 op（M00.F05.I01-I04，CT 黑盒仲裁：订阅重复
+  **400** 非 nextjs 409（CT 按 target 名分叉，django 落 400 rails 正典）+ expireTime
+  ISO 带 Z 解析非 ISO 400 + 出参 expireTime null 键省略）+ client_menus 7 op
+  （M04.F04.I01-I07，type directory/menu/button→smallint 1/2/3 无效缺省 button、
+  status 写面数字/别名读面 detail 数字 vs parent/reorder 字符串别名（oracle
+  statusFromSmallint 形状分叉）、parentId 零 UUID 哨兵=顶层、reorder orderedMenuIds
+  逐位写 sort_order、空 patch=未知键剥离原样返回 only-读侧）+ apps_public 1 op
+  （M04.F01.I06 匿名可读面 AllowAny 无 authentication_classes，恰三键
+  clientId/clientName/status，status≠1 → 404）——nextjs oracle（REQ-2026-046）
+  全镜像 + CT 三文件黑盒优先。
+  - 整合裁定落地：`src/infra/pagination.py` page_params 单源（T5/T6 review 遗留
+    4 处逐字 _page_params 拷贝收编改线，零响应形状变化）。
+  - route parity SLICE 补 12 op + `<uuid:menu_id>`→`{menuId}` 归一化；镜像登记
+    12 ID 经 tree_change --report→--apply（免批 mirror，REQ-2026-028 锚），token
+    一写一焚 --status 归零自查过。
+  - 38 新单测（applications 14 + menus 20 + apps-public 4）TDD red→green，仓内
+    pytest 175 全绿，mypy --strict 0 错误，L0-L5 全绿，suite gate exit 0。
 - feat(admin): admin 面 7 op（2026-12-16 身份面切片批 Task 6，REQ-2026-028）——
   admin_clients 6 op（M04.F01.I01-I05 list/create/detail/patch/delete + M04.F02.I01
   setStatus，nextjs oracle 全镜像：寻址=client_id 业务字符串列非 UUID、status 出参

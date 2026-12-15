@@ -47,7 +47,7 @@ def _resolve_client(client_id: str) -> OauthClient:
     sys_menu.client_id stores). Miss -> 404 App not found."""
     from entities import models as entities
 
-    lookup = client_id
+    lookup: uuid.UUID | str = client_id
     try:
         lookup = uuid.UUID(client_id)
         row = entities.OauthClient.objects.filter(id=lookup).first()
@@ -164,9 +164,10 @@ class ClientMenusService:
         sort_order = _optional_int(body, "sortOrder")
         status = 1
         if "status" in body:
-            status = _status_to_smallint(body["status"])
-            if status is None:
+            raw_status = _status_to_smallint(body["status"])
+            if raw_status is None:
                 raise BadRequestError("Invalid body: status must be 0|1|active|disabled")
+            status = raw_status
         parent_raw = body.get("parentId")
         parent_id = ZERO_UUID
         if parent_raw is not None:
@@ -224,8 +225,8 @@ class ClientMenusService:
             patch["status"] = status
         if not patch:
             return _menu_row(row)  # oracle: unknown keys stripped -> empty patch
-        for field, value in patch.items():
-            setattr(row, field, value)
+        for field, row_value in patch.items():
+            setattr(row, field, row_value)
         row.save(update_fields=list(patch.keys()))
         return _menu_row(row)
 
@@ -244,7 +245,7 @@ class ClientMenusService:
         return _menu_row(row, status_text=True)
 
     def reorder_menus(
-        self, client_id: str, menu_id: uuid.UUID, body: dict[str, object] | None
+        self, client_id: str, _menu_id: uuid.UUID, body: dict[str, object] | None
     ) -> list[dict[str, object]]:
         from entities import models as entities
 

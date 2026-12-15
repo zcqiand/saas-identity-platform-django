@@ -6,9 +6,9 @@ from django.urls import URLPattern, path
 
 from client_menus.views import (
     ClientMenuDetailView,
-    ClientMenusView,
     ClientMenuParentView,
     ClientMenuReorderView,
+    ClientMenusView,
 )
 
 app_name = "client_menus"
