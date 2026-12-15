@@ -19,4 +19,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include("authn.urls")),
     # oauth 2 op（M04.F03.I01/I02）—— oauth 域（rails app/services/oauth 全镜像）
     path("api/v1/", include("oauth.urls")),
+    # me 4 op（M01.F01.I01 / M01.F03.I01/I02 / M04.F04.I08）—— me 域（nextjs oracle 全镜像）
+    path("api/v1/", include("me.urls")),
 ]

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "entities",
     "authn",
     "oauth",
+    "me",
 ]
 
 MIDDLEWARE = [

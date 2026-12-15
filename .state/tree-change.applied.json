@@ -1,27 +1,20 @@
 {
-  "project": "saas-identity-platform-django",
-  "summary": "REQ-2026-028 身份面切片批 T3：oauth 域 2 op 镜像自 shared BASE 登记 I01/I02（消费子集，rails app/services/oauth 全镜像随切片开发中）",
+  "schema": 1,
+  "approved": false,
+  "base_sha": "e41d15ad41e078f1",
+  "summary": "REQ-2026-028 身份面切片批 T4（补第二轮）：me 域 M04.F04.I08 镜像自 shared BASE 登记 I 级（nextjs oracle 全镜像随切片开发中）",
   "mirror": true,
   "changes": [
     {
-      "id": "M04.F03.I01",
+      "id": "M04.F04.I08",
       "action": "新增",
-      "name": "授权码签发",
+      "name": "当前用户有效菜单",
       "delivery": "前端+后端",
-      "reason": "REQ-2026-028：oauth 域切片（T3）落地 POST /oauth/authorize（rails Oauth::AuthorizeService 全镜像：Bearer 主体+redirect 白名单+scope 必填人裁③→一次性 ac_<uuid> 5 分钟，缺 scope 400 家族正典）。镜像自 shared BASE M04.F03.I01（已上线，oauth.tsp:10），消费仓挑子集（规则六）。"
-    },
-    {
-      "id": "M04.F03.I02",
-      "action": "新增",
-      "name": "OIDC token 端点（双 grant）",
-      "delivery": "前端+后端",
-      "reason": "REQ-2026-028：oauth 域切片（T3）落地 POST /oauth/token（rails Oauth::TokenService 全镜像：authorization_code 一次性原子消费+refresh_token 事务内 rotate，token 对落库 persist_token_pair 形状）。镜像自 shared BASE M04.F03.I02（已上线，oauth.tsp:15，I08+I09 合并单 op），消费仓挑子集（规则六）。"
+      "reason": "REQ-2026-028：me 域切片（T4）落地 GET /me/menus（授权集 ∪ 祖先闭包建树，按 active app 分组，节点字段 title 非 name，根 parent 全零哨兵归一 null）。镜像自 shared BASE M04.F04.I08（已上线，me.tsp:26），消费仓挑子集（规则六）。"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
-  "approved": false,
-  "base_sha": "7600dff60b41aa53",
-  "applied_at": "2026-12-16T01:56:28+0800"
+  "applied_at": "2026-12-16T02:16:01+0800"
 }

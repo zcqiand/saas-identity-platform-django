@@ -25,6 +25,10 @@ SLICE = {
     "POST /api/v1/auth/logout": "M01.F04.I06",
     "POST /api/v1/oauth/authorize": "M04.F03.I01",
     "POST /api/v1/oauth/token": "M04.F03.I02",
+    "GET /api/v1/me": "M01.F01.I01",
+    "GET /api/v1/me/tenants": "M01.F03.I01",
+    "POST /api/v1/me/tenants/{tenantId}/switch": "M01.F03.I02",
+    "GET /api/v1/me/menus": "M04.F04.I08",
 }
 
 
@@ -37,7 +41,11 @@ def _walk(patterns: list, prefix: str = ""):
 
 
 def _normalize(route: str) -> str:
-    return ("/" + route).replace("<uuid:tenant_id>", "{id}").rstrip("/")
+    normalized = ("/" + route).replace("<uuid:tenant_id>", "{id}")
+    # me switch 的 path 参数换名 me_tenant_id 避让 admin 的 tenant_id→{id} 规则
+    # （两处替换都是 URL 段级，互不重叠）
+    normalized = normalized.replace("<uuid:me_tenant_id>", "{tenantId}")
+    return normalized.rstrip("/")
 
 
 def _wired() -> set[str]:

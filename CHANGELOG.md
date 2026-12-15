@@ -3,6 +3,18 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(me): me 域 4 op（2026-12-16 身份面切片批 Task 4，REQ-2026-028）——GET /api/v1/me
+  （M01.F01.I01 CurrentUser：roleIds 真值链 tenant_member_role ⨝ sys_role 四方对齐
+  不按 tenant 过滤，email null 键省略禁空串兜底）+ GET /api/v1/me/tenants
+  （M01.F03.I01 active TenantMembership 数组）+ POST /api/v1/me/tenants/{t}/switch
+  （M01.F03.I02 无状态签发不写库，非成员/不存在 404 同面）+ GET /api/v1/me/menus
+  （M04.F04.I08 授权集 ∪ 祖先闭包建树，按 active app 分组，节点字段 title 非 name，
+  根 parent 全零哨兵归一 null）——nextjs oracle（REQ-2026-046）全镜像。
+  - route parity SLICE 补 4 op（switch path 参数换名 me_tenant_id 避让 {id} 替换
+    规则）；镜像登记 4 ID 经 tree_change --report→--apply（免批 mirror，REQ-2026-028
+    锚）两轮完成（M01 段 + M04.F04 段），token 各一写一焚 --status 归零自查过；
+  - tests/test_me_domain.py 16 例 TDD（red 404 路由缺失→green），仓内 pytest 67
+    全绿，mypy --strict 0 错误。
 - feat(oauth): oauth 域 2 op（2026-12-16 身份面切片批 Task 3，REQ-2026-028）——
   POST /api/v1/oauth/authorize（M04.F03.I01）+ POST /api/v1/oauth/token（M04.F03.I02），
   rails app/services/oauth 全镜像（家族正典）：
