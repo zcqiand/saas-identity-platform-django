@@ -73,3 +73,16 @@
 ---
 
 I 级登记已于本 REQ 提案内完成（mirror 免批，令牌已焚；sync_files 本文档已同步落盘）。
+
+## 7. 人工验收记录（身份面切片批收官，2026-12-16）
+
+本 REQ 首切片（M00.F01.I01-I03）已随 2026-12-15 大切片批扩展为整条身份面 47 op 全实现；
+GA 翻转验收依据=批 spec 完成定义「机制自证」（spec `2026-12-15-identity-face-slice-batch-design.md`
+2026-12-15 人批启动）：
+
+| 项 | 值 |
+|---|---|
+| 证据 1 | CT 双靶 live `CONTRACT_TARGETS=nextjs,django` 全量 214/214、0 failed（2026-12-16 T9 收敛，取证 `.superpowers/sdd/2026-12-15-slice-saas-django/ct-run-t9.log`） |
+| 证据 2 | contract-baseline job 首航 run 49649912425 双绿（test + contract-baseline 均 success，deploy skipped=tag-only 正确形态），commit 9f695bd |
+| 结论 | **人工验收通过**（2026-12-16，凭上述两件机制证据 + spec 人批链；GA 翻转 mirror 免批类凭本记录执行） |
+

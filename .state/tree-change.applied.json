@@ -1,25 +1,298 @@
 {
   "schema": 1,
-  "approved": false,
-  "base_sha": "c8505c75546b103f",
   "mirror": true,
-  "summary": "REQ-2026-028 身份面切片批 T8 mirror 登记：M00.F01.I04/I05（更新租户/删除租户）镜像自 shared BASE，admin-tenants 五 op 补齐（route-parity 收链）",
+  "summary": "REQ-2026-028 身份面切片批收官 GA 翻转：47 op + 10 功能组 开发中→已上线（凭 CT 214/214 + contract-baseline 首航 run 49649912425 双绿，验收记录 REQ 文档 §7）",
   "changes": [
     {
+      "id": "M00.F01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F01.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F01.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F01.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
       "id": "M00.F01.I04",
-      "action": "新增",
-      "name": "更新租户",
+      "action": "变更",
       "reason": "REQ-2026-028"
     },
     {
       "id": "M00.F01.I05",
-      "action": "新增",
-      "name": "删除租户",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02.I04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02.I05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F02.I08",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F03.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F03.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F03.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F03.I04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F03.I05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F04.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F04.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F04.I04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M00.F05.I04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F01.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F02.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F03.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F03.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F04.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F04.I06",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M01.F05.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F01.I06",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F02.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F03.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F03.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I01",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I02",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I03",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I04",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I05",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I06",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I07",
+      "action": "变更",
+      "reason": "REQ-2026-028"
+    },
+    {
+      "id": "M04.F04.I08",
+      "action": "变更",
       "reason": "REQ-2026-028"
     }
   ],
   "sync_files": [
     "docs/functions/function-tree.md"
   ],
-  "applied_at": "2026-12-16T04:54:26+0800"
+  "approved": false,
+  "base_sha": "e56c83588ff4ffd4",
+  "applied_at": "2026-12-16T05:23:21+0800"
 }
