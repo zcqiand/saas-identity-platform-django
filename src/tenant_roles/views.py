@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from authn.guard import verify_path_tenant
+from infra.pagination import page_params
 from tenant_roles.service import TenantRolesService
 
 if TYPE_CHECKING:
@@ -24,19 +25,6 @@ def _principal(request: Request) -> Principal:
     return cast("Principal", request.user)
 
 
-def _page_params(request: Request) -> tuple[int, int]:
-    """分页 0 基缺省 0 / pageSize 缺省 20 上限 100（saas 家族 0 基语义）。"""
-    try:
-        page = int(request.query_params.get("page", "0"))
-    except ValueError:
-        page = 0
-    try:
-        page_size = int(request.query_params.get("pageSize", "20"))
-    except ValueError:
-        page_size = 0
-    return max(0, page), max(1, min(page_size, 100))
-
-
 class TenantRolesView(APIView):
     """GET/POST /api/v1/tenants/{tenantId}/roles。"""
 
@@ -45,7 +33,7 @@ class TenantRolesView(APIView):
     def get(self, request: Request, tenant_id: uuid.UUID) -> Response:
         principal = _principal(request)
         verify_path_tenant(principal, tenant_id)
-        page, page_size = _page_params(request)
+        page, page_size = page_params(request)
         return Response(_service.list_roles(tenant_id, page, page_size))
 
     def post(self, request: Request, tenant_id: uuid.UUID) -> Response:

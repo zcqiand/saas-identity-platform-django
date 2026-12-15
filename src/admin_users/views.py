@@ -10,22 +10,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from admin_users.service import AdminUsersService
+from infra.pagination import page_params
 
 _service = AdminUsersService()
-
-
-def _page_params(request: Request) -> tuple[int, int]:
-    """分页 0 基缺省 0 / pageSize 缺省 20 上限 100（saas 家族 0 基语义；
-    _page_params 第 5 处逐字复用，合并推迟到 T7）。"""
-    try:
-        page = int(request.query_params.get("page", "0"))
-    except ValueError:
-        page = 0
-    try:
-        page_size = int(request.query_params.get("pageSize", "20"))
-    except ValueError:
-        page_size = 0
-    return max(0, page), max(1, min(page_size, 100))
 
 
 class AdminUsersView(APIView):
@@ -35,5 +22,5 @@ class AdminUsersView(APIView):
 
     def get(self, request: Request) -> Response:
         query = (request.query_params.get("query") or "").strip()
-        page, page_size = _page_params(request)
+        page, page_size = page_params(request)
         return Response(_service.list_users(query, page, page_size))
