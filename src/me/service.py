@@ -25,13 +25,21 @@ from __future__ import annotations
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 import jwt as pyjwt
 from django.conf import settings as dj_settings
 from django.utils import timezone
 
 from authn.errors import NotFoundError
+
+if TYPE_CHECKING:
+    # 仓内模块短名（src 上 sys.path，authn/oauth/me 同一 idiom）；Principal 走
+    # 长名 saas_identity_platform_django.auth 会与短名 auth 双身份撞 mypy
+    # 「Source file found twice」（仓身份包 mypy 双身份坑，lab 先例同族）
+    from auth import Principal
+
+    from entities.models import SysMenu, TenantMember
 
 # PG 根菜单的 parent_id 哨兵（sys_menu.parent_id notNull default 全零 UUID）
 ROOT_PARENT_SENTINEL = uuid.UUID("00000000-0000-0000-0000-000000000000")
@@ -72,7 +80,7 @@ def _role_ids_of(member_id: uuid.UUID) -> list[str]:
 class MeService:
     """me 域编排（view 层消费模块单例）。"""
 
-    def whoami(self, principal: Any) -> dict[str, object]:
+    def whoami(self, principal: Principal) -> dict[str, object]:
         from entities import models as entities
 
         user = entities.SysUser.objects.filter(id=principal.id).first()
@@ -97,7 +105,7 @@ class MeService:
             payload["currentTenantId"] = str(current_tenant_id)
         return payload
 
-    def list_my_tenants(self, principal: Any) -> list[dict[str, object]]:
+    def list_my_tenants(self, principal: Principal) -> list[dict[str, object]]:
         from entities import models as entities
 
         memberships = entities.TenantMember.objects.filter(user_id=principal.id, status=1).order_by(
@@ -105,7 +113,7 @@ class MeService:
         )
         return [self._membership_row(member) for member in memberships]
 
-    def switch(self, principal: Any, tenant_id: uuid.UUID) -> dict[str, object]:
+    def switch(self, principal: Principal, tenant_id: uuid.UUID) -> dict[str, object]:
         from entities import models as entities
 
         member = entities.TenantMember.objects.filter(
@@ -129,7 +137,7 @@ class MeService:
             "tenantId": str(tenant_id),
         }
 
-    def menus(self, principal: Any) -> dict[str, list[dict[str, object]]]:
+    def menus(self, principal: Principal) -> dict[str, list[dict[str, object]]]:
         from entities import models as entities
 
         member_ids = list(
@@ -196,7 +204,7 @@ class MeService:
             for node in by_parent.get(parent_key, [])
         ]
 
-    def _menu_node(self, row: Any) -> dict[str, object]:
+    def _menu_node(self, row: SysMenu) -> dict[str, object]:
         """EffectiveMenuNode 组装（title 非 name；path/icon null 归一，oracle
         `m.path ?? null` 同构）。"""
         return {
@@ -210,7 +218,7 @@ class MeService:
             "sortOrder": row.sort_order,
         }
 
-    def _membership_row(self, member: Any) -> dict[str, object]:
+    def _membership_row(self, member: TenantMember) -> dict[str, object]:
         return {
             "id": str(member.id),
             "userId": str(member.user_id),
