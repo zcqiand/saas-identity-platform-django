@@ -6,7 +6,7 @@ envelope_exception_handler 统一 {code,message} 信封（400/401/403）。
 
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
 
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -34,8 +34,12 @@ class LoginView(APIView):
         ser = LoginRequestSerializer(data=payload)
         if not ser.is_valid():
             raise BadRequestError("username, password and clientId are required")
-        data: dict[str, Any] = ser.validated_data
-        body = _service.login(data["username"], data["password"], data["clientId"])
+        data: dict[str, object] = ser.validated_data
+        body = _service.login(
+            cast("str", data["username"]),
+            cast("str", data["password"]),
+            cast("str", data["clientId"]),
+        )
         return Response(body, status=status.HTTP_200_OK)
 
 

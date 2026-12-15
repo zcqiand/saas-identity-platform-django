@@ -22,7 +22,7 @@ import hmac
 import time
 import uuid
 from datetime import timedelta
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import jwt as pyjwt
 from django.conf import settings as dj_settings
@@ -30,6 +30,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from authn.errors import ApiError, BadRequestError, InvalidCredentialsError
+
+if TYPE_CHECKING:
+    from auth import Principal
+
+    from entities.models import OauthCode
 
 
 class TokenError(ApiError):
@@ -64,18 +69,18 @@ def redirect_allowed(allowed_csv: str | None, redirect_uri: str | None) -> bool:
 class AuthorizeService:
     """授权码签发（rails Oauth::AuthorizeService 镜像）。"""
 
-    def call(self, params: dict[str, Any], principal: Any) -> dict[str, Any]:
+    def call(self, params: dict[str, object], principal: Principal) -> dict[str, object]:
         """params = serializer validated（camelCase 键）；principal = request.user
-        （BearerAuthentication 产出的 Principal）。"""
+        （BearerAuthentication 产出的 Principal；测试 double 同属性面）。"""
         from entities import models as entities
 
-        client_id = params["clientId"]
-        redirect_uri = params["redirectUri"]
+        client_id = cast(str, params["clientId"])
+        redirect_uri = cast(str, params["redirectUri"])
         if params["responseType"] != "code":
             raise BadRequestError('responseType: must be "code"')
         # scope 契约必填（2026-12-08 人裁③）：授权码必须锚定 scope 落库供 token
         # 交换校验，缺/空 400 拒绝，不落行。
-        scope = params.get("scope") or ""
+        scope = cast(str, params.get("scope") or "")
         if not scope:
             raise BadRequestError("INVALID_REQUEST: scope required")
         client = entities.OauthClient.objects.filter(client_id=client_id).first()
@@ -83,7 +88,7 @@ class AuthorizeService:
             raise BadRequestError(f"INVALID_CLIENT: unknown clientId {client_id}")
         if not redirect_allowed(client.redirect_uris, redirect_uri):
             raise BadRequestError(f"INVALID_REDIRECT_URI: {redirect_uri}")
-        tenant_id = getattr(principal, "tenant_id", None)
+        tenant_id = principal.tenant_id
         if tenant_id is None:
             # rails decode_bearer! 镜像：无 tenant_id claim → 401
             raise InvalidCredentialsError("missing tenant_id claim")
@@ -103,7 +108,7 @@ class AuthorizeService:
 class TokenService:
     """token 双 grant（rails Oauth::TokenService 镜像）。"""
 
-    def call(self, params: dict[str, Any]) -> dict[str, Any]:
+    def call(self, params: dict[str, object]) -> dict[str, object]:
         from entities import models as entities
 
         if entities.OauthClient.objects.filter(client_id=params["clientId"]).first() is None:
@@ -117,11 +122,11 @@ class TokenService:
 
     # ----- authorization_code grant -----
 
-    def _exchange_code(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _exchange_code(self, params: dict[str, object]) -> dict[str, object]:
         from entities import models as entities
 
-        code = params.get("code") or ""
-        redirect_uri = params.get("redirectUri") or ""
+        code = cast(str, params.get("code") or "")
+        redirect_uri = cast(str, params.get("redirectUri") or "")
         if not code:
             raise TokenError("INVALID_REQUEST", "code is required")
         if not redirect_uri:
@@ -140,7 +145,7 @@ class TokenService:
         return self._issue(row.client_id, row.user_id, row.tenant_id, row.scope)
 
     # 过期 / redirect 不匹配的整行废弃（重放 400）；None = 通过，可进入原子 claim
-    def _rejection_of(self, row: Any, redirect_uri: str) -> TokenError | None:
+    def _rejection_of(self, row: OauthCode, redirect_uri: str) -> TokenError | None:
         from entities import models as entities
 
         if row.expires_at <= timezone.now():
@@ -152,7 +157,7 @@ class TokenService:
 
     # ----- refresh_token grant -----
 
-    def _rotate_refresh(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _rotate_refresh(self, params: dict[str, object]) -> dict[str, object]:
         from entities import models as entities
 
         refresh_token = params.get("refreshToken") or ""
@@ -177,8 +182,12 @@ class TokenService:
     # ----- 签发段（rails issue/persist_token_pair 镜像）-----
 
     def _issue(
-        self, client_id: str, user_id: Any, tenant_id: Any, scope: str | None
-    ) -> dict[str, Any]:
+        self,
+        client_id: str,
+        user_id: uuid.UUID | None,
+        tenant_id: uuid.UUID | None,
+        scope: str | None,
+    ) -> dict[str, object]:
         refresh_token = self._persist_token_pair(client_id, user_id, tenant_id, scope)
         return {
             "accessToken": self._mint_access_token(user_id, tenant_id),
@@ -193,7 +202,11 @@ class TokenService:
         }
 
     def _persist_token_pair(
-        self, client_id: str, user_id: Any, tenant_id: Any, scope: str | None
+        self,
+        client_id: str,
+        user_id: uuid.UUID | None,
+        tenant_id: uuid.UUID | None,
+        scope: str | None,
     ) -> str:
         """rails persist_token_pair 镜像（T2 AuthService 同款形状 + scope 锚定）：
         access 行 token_id=at_<uuid>/access_token="n/a"/1h + refresh 行 rt_<uuid>/30d，
@@ -222,7 +235,7 @@ class TokenService:
         )
         return refresh_token
 
-    def _mint_access_token(self, user_id: Any, tenant_id: Any) -> str:
+    def _mint_access_token(self, user_id: uuid.UUID | None, tenant_id: uuid.UUID | None) -> str:
         """HS256 本地 mint（T2 AuthService._mint_access_token claims 同构）：
         {sub, tenant_id, iat, exp=now+JWT_TTL_SECONDS, iss, aud}。"""
         now = int(time.time())

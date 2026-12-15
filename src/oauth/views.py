@@ -12,7 +12,7 @@ POST /api/v1/oauth/token (M04.F03.I02).
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -23,6 +23,11 @@ from rest_framework.views import APIView
 from authn.errors import BadRequestError
 from oauth.serializers import AuthorizeCodeRequestSerializer, TokenRequestSerializer
 from oauth.service import AuthorizeService, TokenService
+
+if TYPE_CHECKING:
+    # 短名 idiom（双身份撞 mypy「Source file found twice」，guard.py 同款）；
+    # cast 字符串形 runtime 不求值，故不需 runtime import（F401 豁免带理由）
+    from auth import Principal  # noqa: F401
 
 _authorize = AuthorizeService()
 _token = TokenService()
@@ -43,8 +48,8 @@ class AuthorizeView(APIView):
         ser = AuthorizeCodeRequestSerializer(data=payload)
         if not ser.is_valid():
             raise BadRequestError(_AUTHORIZE_REQUIRED)
-        data: dict[str, Any] = dict(ser.validated_data)
-        body = _authorize.call(data, request.user)
+        data: dict[str, object] = dict(ser.validated_data)
+        body = _authorize.call(data, cast("Principal", request.user))
         return Response(body, status=status.HTTP_200_OK)
 
 
@@ -60,6 +65,6 @@ class TokenView(APIView):
         ser = TokenRequestSerializer(data=payload)
         if not ser.is_valid():
             raise BadRequestError(_TOKEN_REQUIRED)
-        data: dict[str, Any] = dict(ser.validated_data)
+        data: dict[str, object] = dict(ser.validated_data)
         body = _token.call(data)
         return Response(body, status=status.HTTP_200_OK)

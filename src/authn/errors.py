@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any  # DRF exception_handler context 契约形状（stub 契约面 Any）
 
 from rest_framework.response import Response
 from rest_framework.views import exception_handler

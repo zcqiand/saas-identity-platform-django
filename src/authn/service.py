@@ -20,7 +20,7 @@ from __future__ import annotations
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING
 
 import bcrypt
 import jwt as pyjwt
@@ -28,6 +28,9 @@ from django.conf import settings as dj_settings
 from django.utils import timezone
 
 from authn.errors import AccessDeniedError, BadRequestError, InvalidCredentialsError
+
+if TYPE_CHECKING:
+    from entities.models import SysUser
 
 # Family lockout constants (rails SysUser same source). Wiring deferred this slice
 # (CT does not arbitrate; register_failure/reset mirror rails when wired).
@@ -81,7 +84,7 @@ class AuthService:
         refresh_token = self._persist_token_pair(user, tenant_id, client_id)
         return self._payload(user, tenant_id, client_id, refresh_token)
 
-    def _current_tenant_id(self, user: Any) -> Any:
+    def _current_tenant_id(self, user: SysUser) -> uuid.UUID:
         """tenantId = first active membership with active tenant, else 403 (no None fallback)."""
         from entities import models as entities
 
@@ -97,7 +100,7 @@ class AuthService:
             raise AccessDeniedError("no active tenant")
         return member.tenant_id
 
-    def _persist_token_pair(self, user: Any, tenant_id: Any, client_id: str) -> str:
+    def _persist_token_pair(self, user: SysUser, tenant_id: uuid.UUID, client_id: str) -> str:
         """rails persist_token_pair mirror: access row "n/a" 1h + refresh rt_<uuid> 30d."""
         from entities import models as entities
 
@@ -123,7 +126,7 @@ class AuthService:
         return refresh_token
 
     def _payload(
-        self, user: Any, tenant_id: Any, client_id: str, refresh_token: str
+        self, user: SysUser, tenant_id: uuid.UUID, client_id: str, refresh_token: str
     ) -> dict[str, object]:
         """Contract LoginResponse camelCase assembly (nextjs oracle shape)."""
         from entities import models as entities
@@ -167,7 +170,7 @@ class AuthService:
             "availableTenants": rows,
         }
 
-    def _user_payload(self, user: Any) -> dict[str, object]:
+    def _user_payload(self, user: SysUser) -> dict[str, object]:
         """Contract SysUser six keys (email omitted when null, nextjs oracle shape)."""
         data: dict[str, object] = {
             "id": str(user.id),
@@ -180,7 +183,7 @@ class AuthService:
             data["email"] = user.email
         return data
 
-    def _mint_access_token(self, user_id: Any, tenant_id: Any) -> str:
+    def _mint_access_token(self, user_id: uuid.UUID, tenant_id: uuid.UUID) -> str:
         """HS256 local mint (claims family shape: sub/tenant_id + iss/aud/iat/exp)."""
         now = int(time.time())
         claims: dict[str, object] = {
