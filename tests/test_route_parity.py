@@ -45,6 +45,19 @@ SLICE = {
     "DELETE /api/v1/tenants/{tenantId}/members/{userId}": "M00.F02.I05",
     "PATCH /api/v1/tenants/{tenantId}/members/{userId}/status": "M00.F02.I08",
     "PUT /api/v1/tenants/{tenantId}/members/{userId}/roles": "M01.F02.I01",
+    # tenants 子域其二 + clients/apps 面（切片批 T7）：applications 4 / menus 7 / public 1
+    "GET /api/v1/tenants/{tenantId}/applications": "M00.F05.I01",
+    "POST /api/v1/tenants/{tenantId}/applications": "M00.F05.I02",
+    "PATCH /api/v1/tenants/{tenantId}/applications/{clientId}": "M00.F05.I03",
+    "DELETE /api/v1/tenants/{tenantId}/applications/{clientId}": "M00.F05.I04",
+    "GET /api/v1/clients/{clientId}/menus": "M04.F04.I01",
+    "POST /api/v1/clients/{clientId}/menus": "M04.F04.I02",
+    "GET /api/v1/clients/{clientId}/menus/{menuId}": "M04.F04.I03",
+    "PATCH /api/v1/clients/{clientId}/menus/{menuId}": "M04.F04.I04",
+    "DELETE /api/v1/clients/{clientId}/menus/{menuId}": "M04.F04.I05",
+    "PUT /api/v1/clients/{clientId}/menus/{menuId}/reorder": "M04.F04.I06",
+    "PATCH /api/v1/clients/{clientId}/menus/{menuId}/parent": "M04.F04.I07",
+    "GET /api/v1/clients/{clientId}": "M04.F01.I06",
 }
 
 
@@ -67,6 +80,7 @@ def _normalize(route: str) -> str:
     normalized = normalized.replace("<uuid:user_id>", "{userId}")
     # admin_clients 寻址=client_id 业务字符串列（非 UUID），str converter
     normalized = normalized.replace("<str:client_id>", "{clientId}")
+    normalized = normalized.replace("<uuid:menu_id>", "{menuId}")
     return normalized.rstrip("/")
 
 

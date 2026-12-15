@@ -48,6 +48,10 @@ INSTALLED_APPS = [
     # 切片批 T6：admin 面（admin-clients 维护 + admin users-search）
     "admin_clients",
     "admin_users",
+    # slice batch T7: tenant applications / client menus / public metadata
+    "tenant_applications",
+    "client_menus",
+    "apps_public",
 ]
 
 MIDDLEWARE = [

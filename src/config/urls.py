@@ -31,4 +31,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     # admin-users-search 域簇；nextjs oracle 正典镜像）
     path("api/v1/", include("admin_clients.urls")),
     path("api/v1/", include("admin_users.urls")),
+    # tenant_applications 4 op（M00.F05.I01-I04）+ client_menus 7 op
+    # （M04.F04.I01-I07）+ apps_public 1 op（M04.F01.I06）—— 切片批 T7
+    # （CT tenant-applications / client-menus-write / apps-public 域簇；
+    # nextjs oracle 正典镜像 + CT 钉死档位优先）
+    path("api/v1/", include("tenant_applications.urls")),
+    path("api/v1/", include("client_menus.urls")),
+    path("api/v1/", include("apps_public.urls")),
 ]
