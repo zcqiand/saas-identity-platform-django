@@ -38,7 +38,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # settings 八键 fail-fast：测试装配期全量注入（gate L4 通用通道同形；
+      # settings 十键 fail-fast：测试装配期全量注入（gate L4 通用通道同形；
       # conftest .env.test setdefault 不覆盖显式 env）
       DJANGO_SECRET_KEY: ci-django-secret-phase2-0123456789abcdef
       DJANGO_DEBUG: "false"
@@ -47,6 +47,8 @@ jobs:
       JWT_SIGNING_KEY: ci-saas-jwt-secret-phase2-0123456789abcdef
       JWT_ISSUER: saas-identity-platform
       JWT_AUDIENCE: saas-identity-platform-clients
+      JWT_TTL_SECONDS: "3600"
+      SAAS_BASE_URL: http://127.0.0.1:5101
       SAAS_CORS_ALLOWED_ORIGINS: http://localhost:5101,http://localhost:5102,http://localhost:5103,http://localhost:5108,http://localhost:5112
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +85,7 @@ jobs:
         working-directory: ../saas-identity-platform-shared
       - name: 安装依赖（runtime + dev；ruff/mypy 钉 suite 全局版本）
         run: |
-          pip install "Django>=5.0,<6" "djangorestframework>=3.15" "dj-database-url>=2.1" "PyJWT==2.15.0" "psycopg2-binary>=2.9" "pytest>=8" "pytest-django>=4.8" "django-stubs[compatible-mypy]>=5.1" "djangorestframework-stubs[compatible-mypy]>=3.15" "PyYAML==6.0.3" "ruff==0.15.21" "mypy==1.20.2"
+          pip install "Django>=5.0,<6" "djangorestframework>=3.15" "dj-database-url>=2.1" "PyJWT==2.15.0" "psycopg2-binary>=2.9" "httpx>=0.28" "pydantic>=2.12" "email-validator>=2.2" "pytest>=8" "pytest-django>=4.8" "django-stubs[compatible-mypy]>=5.1" "djangorestframework-stubs[compatible-mypy]>=3.15" "PyYAML==6.0.3" "ruff==0.15.21" "mypy==1.20.2"
       - name: L1 格式（ruff format --check）
         run: ruff format --check src tests
       - name: L2 静态检查（ruff check）
@@ -107,6 +109,8 @@ jobs:
             --env JWT_SIGNING_KEY=ci-saas-jwt-secret-phase2-0123456789abcdef \
             --env JWT_ISSUER=saas-identity-platform \
             --env JWT_AUDIENCE=saas-identity-platform-clients \
+            --env JWT_TTL_SECONDS=3600 \
+            --env SAAS_BASE_URL=http://127.0.0.1:5101 \
             --env SAAS_CORS_ALLOWED_ORIGINS=http://localhost:5101,http://localhost:5102,http://localhost:5103,http://localhost:5108,http://localhost:5112 \
             django-smoke
           ok=""

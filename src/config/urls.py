@@ -15,4 +15,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     # infra 面不进 manifest，route parity allowlist 放行）
     path("health", infra_views.health),
     path("api/v1/", include("tenants.urls")),
+    # auth 2 op（M01.F04.I01/I06）—— authn 域（恒真链 seam）
+    path("api/v1/", include("authn.urls")),
 ]

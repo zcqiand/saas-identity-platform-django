@@ -22,6 +22,9 @@ RUN pip install --no-cache-dir \
     "dj-database-url>=2.1" \
     "PyJWT==2.15.0" \
     "psycopg2-binary>=2.9" \
+    "httpx>=0.28" \
+    "pydantic>=2.12" \
+    "email-validator>=2.2" \
     "gunicorn==23.0.0"
 
 COPY src/ ./src/

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     # DB-First 生成区（scripts/scaffold-models.py 产物，禁手改；schema 漂移由
     # tests/test_schema_parity.py 逐列对账拦截）
     "entities",
+    "authn",
 ]
 
 MIDDLEWARE = [
@@ -82,6 +83,13 @@ DATABASES = {
 JWT_SIGNING_KEY = _env("JWT_SIGNING_KEY")
 JWT_ISSUER = _env("JWT_ISSUER")
 JWT_AUDIENCE = _env("JWT_AUDIENCE")
+_jwt_ttl_raw = _env("JWT_TTL_SECONDS")
+if not _jwt_ttl_raw.isdigit() or int(_jwt_ttl_raw) <= 0:
+    raise RuntimeError("JWT_TTL_SECONDS 必须为正整数（suite-hard-rules §1 禁止默认值兜底）")
+JWT_TTL_SECONDS = int(_jwt_ttl_raw)
+
+# 恒真链出站面：dev 密码登录代理的 saas IdP（nextjs 正典）基址（家族档案 saas.md）。
+SAAS_BASE_URL = _env("SAAS_BASE_URL")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -89,6 +97,8 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    # authn 家族错误信封（ApiError→{code,message}；其余 DRF 原生异常默认处理）
+    "EXCEPTION_HANDLER": "authn.errors.envelope_exception_handler",
 }
 
 AUTH_PASSWORD_VALIDATORS = [

@@ -3,6 +3,24 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(authn): auth 域 2 op + AuthService seam（2026-12-15 身份面切片批 Task 2）。
+  - `src/authn/` 新包：views（POST /api/v1/auth/login M01.F04.I01 / POST
+    /api/v1/auth/logout M01.F04.I06，公开面 AllowAny）+ service（错误映射：saas
+    4xx→401 INVALID_CREDENTIALS 不透传；5xx/不可达→502 SAAS_UNAVAILABLE）+
+    saas_client（SaasIdpClient Protocol seam + HttpSaasIdpClient httpx 10s 超时出站）+
+    state（测试注 fake 缝）+ errors（ApiError 族 + DRF EXCEPTION_HANDLER
+    {code,message} 信封）+ serializers（契约三键 LoginRequest）。
+  - 登录成功 = 契约 LoginResponse JSON 直出（nextjs 正典形状，CT tests/auth.test.ts
+    黑盒仲裁）；登出恒 204（token 缺失/无效也 204）。
+  - env 扩键：JWT_TTL_SECONDS（正整数 fail-fast）+ SAAS_BASE_URL（恒真链出站面）；
+    .env.test/.env.example/.env.local/deploy 脚本自举与补键/ci.yml test+smoke env
+    同批五面（L0.5 三文件严格相等门过）。
+  - 依赖三面同批（django 首航指纹：pyproject + Dockerfile + ci.yml）：httpx /
+    pydantic / email-validator（契约 DTO EmailStr 消费面）。
+  - 镜像登记：M01.F04.I01/I06 经 tree_change.py --apply 免批类入仓 function-tree
+    mirror（消费子集，规则六），L5 引用完整性收绿。
+  - 测试 9 例 TDD red→green（tests/test_auth_login.py，fake seam 禁真 HTTP；出站面
+    monkeypatch httpx.request）。gate L0-L5 全绿。
 - feat(entities): entity DB-First 链落地——全家族 12 表模型生成区（2026-12-15 身份面
   切片批 Task 1）。
   - `scripts/scaffold-models.py`：information_schema 反推生成器（lab-django 同构第七

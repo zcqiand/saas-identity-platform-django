@@ -21,6 +21,8 @@ SLICE = {
     "GET /api/v1/admin/tenants": "M00.F01.I01",
     "POST /api/v1/admin/tenants": "M00.F01.I02",
     "GET /api/v1/admin/tenants/{id}": "M00.F01.I03",
+    "POST /api/v1/auth/login": "M01.F04.I01",
+    "POST /api/v1/auth/logout": "M01.F04.I06",
 }
 
 

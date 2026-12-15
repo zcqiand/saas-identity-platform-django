@@ -1,0 +1,27 @@
+{
+  "project": "saas-identity-platform-django",
+  "summary": "REQ-2026-028 身份面切片批 T2：auth 域 2 op 镜像自 shared BASE 登记 I01/I06（消费子集，恒真链 seam 落地随切片开发中）",
+  "mirror": true,
+  "changes": [
+    {
+      "id": "M01.F04.I01",
+      "action": "新增",
+      "name": "密码登录",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-028：auth 域切片（T2）落地 POST /auth/login（恒真链：账密+clientId 透传 saas IdP 换真 token，4xx→401 不透传 / 5xx→502 SAAS_UNAVAILABLE）。镜像自 shared BASE M01.F04.I01（已上线，sessions.tsp:55-59），消费仓挑子集（规则六）。"
+    },
+    {
+      "id": "M01.F04.I06",
+      "action": "新增",
+      "name": "登出（本地清理 + 全局 SSO）",
+      "delivery": "前端+后端",
+      "reason": "REQ-2026-028：auth 域切片（T2）落地 POST /auth/logout（家族正典恒 204，token 缺失/无效也 204）。镜像自 shared BASE M01.F04.I06（已上线，sessions.tsp:63），消费仓挑子集（规则六）。"
+    }
+  ],
+  "sync_files": [
+    "docs/functions/function-tree.md"
+  ],
+  "approved": false,
+  "base_sha": "2ea67e525de64ad5",
+  "applied_at": "2026-12-16T01:14:01+0800"
+}
