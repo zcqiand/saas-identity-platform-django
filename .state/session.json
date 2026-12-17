@@ -1,22 +1,15 @@
 {
-  "current_task": "tenant 两态收敛批收官（2026-12-05，ADR-0057，commit 8687467）",
+  "current_task": "切换器七栈同步批 saas-django 槽收口：全链进 deploy 链（人裁）——prod 上线满格",
   "done": [
-    "8687467：src/tenants/ 序列化读侧 status_from_smallint 两态正典（1→active 其余→suspended）；写侧（唯一写路径 POST 恒 1）两态化（1/0）；两态往返 pytest；红先证据在案；gate L0-L5 exit 0；CHANGELOG 同步清单",
-    "本仓无 admin-tenants PATCH/DELETE 端点（终审核实）——「无 suspended 写入路径」属实；CT TARGETS 注册（=5113）前仍须补 PATCH/DELETE op（tracker 5.127②）"
+    "/health + FamilyCorsMiddleware + deploy 五件套（9062f08 随批）",
+    "首航三修 81927c4：psycopg2 显式主依赖（django-stubs 插件 import settings）；冒烟探针 grep 兼容带空格 JSON（django /health 回 {\"status\": \"ok\", ...}，紧凑 grep 永不命中=60s 假红）",
+    "tag v0.1.0-20261210 CI 双绿（run 48460901812）",
+    "prod 实证：/health 200 {\"status\":\"ok\",\"stack\":\"django\",\"family\":\"saas\"}；preflight saas-angular/vue/react 200 带 ACAO、evil.example 无 ACAO"
   ],
-  "next": "CT TARGETS 注册（=5113）前须补 PATCH/DELETE op（挂账 5.127②）；REQ 取号先全家族扫号",
-  "open_questions": [
-    "prod UPDATE 待人批（ADR-0057 收官件）"
-  ],
+  "next": "无挂账（saas-django 槽满格）；IdP 面落位后 LAB 家族指回本仓（见 lab-django deploy 注记）",
+  "open_questions": [],
   "dont": [
-    "【已翻案】旧条「tenant.status 种子有 3，映射仅 2=suspended 其余 active（KeyError 3 坑）」——ADR-0057 两态批已收敛：种子 initech 现灌 0，映射 1=active/0=suspended；旧 KeyError 3 形状已退役",
-    "不要改 .harness/stack.json 让门变松",
-    "不要给 skip 的测试挂功能 ID",
-    "不要 pip install -e .（config 顶层包双仓 sys.path 撞名）；依赖装全局 python",
-    "不要给 src/ 放 __init__.py（只允许仓身份包目录内有）",
-    "分页 0 基（saas 家族语义，与 lab 1-based 刻意分叉）"
-  ],
-  "last_gate_passed_at": "2026-12-05 (L0-L5 全绿)",
-  "active_branch": "master",
-  "last_session_summary": "两态批 T9 读写两侧 1/0 8687467"
+    "新增 fail-fast 依赖键须同批灌 ci.yml 显式 pip install 清单——pyproject/Dockerfile/CI 三处面缺一即 CI fresh 环境红（run 48453022714/48459758098 两仓连红实锤）",
+    "冒烟探针 grep JSON 形状前先看 /health 真实回包（django json.dumps 带空格）"
+  ]
 }
